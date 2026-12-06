@@ -3,13 +3,18 @@
 namespace Tests\Feature\Auth;
 
 use App\Actions\Fortify\AuthenticateStaffUser;
+use App\Actions\Fortify\ResetUserPassword;
 use App\Enums\StaffRole;
 use App\Models\StaffUser;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Laravel\Fortify\Actions\CompletePasswordReset;
 use Tests\TestCase;
 
 class StaffAuthenticationTest extends TestCase
@@ -24,11 +29,17 @@ class StaffAuthenticationTest extends TestCase
             $table->uuid('hospital_id')->nullable();
             $table->string('email')->unique();
             $table->string('password_hash');
+            $table->rememberToken();
             $table->string('first_name');
             $table->string('last_name');
             $table->string('role');
             $table->boolean('is_active')->default(true);
             $table->timestamps();
+        });
+        Schema::create('password_reset_tokens', function (Blueprint $table): void {
+            $table->string('email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
         });
     }
 
@@ -72,6 +83,64 @@ class StaffAuthenticationTest extends TestCase
     {
         $this->get('/register')->assertNotFound();
         $this->post('/register')->assertNotFound();
+    }
+
+    public function test_password_recovery_is_closed_until_outbound_mail_is_configured(): void
+    {
+        $this->get('/forgot-password')->assertNotFound();
+        $this->post('/forgot-password', ['email' => 'staff@medipath.test'])->assertNotFound();
+    }
+
+    public function test_staff_password_reset_updates_the_real_login_hash(): void
+    {
+        $staff = $this->createStaffUser(isActive: true);
+
+        app(ResetUserPassword::class)->reset($staff, [
+            'password' => 'NewSecurePassword123!',
+            'password_confirmation' => 'NewSecurePassword123!',
+        ]);
+
+        $this->assertTrue(Hash::check('NewSecurePassword123!', $staff->fresh()->password_hash));
+        $this->assertTrue($staff->fresh()->is(app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', [
+            'email' => 'staff@medipath.test',
+            'password' => 'NewSecurePassword123!',
+            'portal' => 'platform',
+        ]))));
+    }
+
+    public function test_existing_admin_can_recover_with_a_one_time_email_link(): void
+    {
+        config()->set('auth.providers.users.model', StaffUser::class);
+        $staff = $this->createStaffUser(isActive: true);
+        Notification::fake();
+
+        $this->assertSame(Password::RESET_LINK_SENT, Password::broker()->sendResetLink([
+            'email' => $staff->email,
+        ]));
+
+        $token = null;
+        Notification::assertSentTo($staff, ResetPassword::class, function (ResetPassword $notification) use (&$token): bool {
+            $token = $notification->token;
+
+            return true;
+        });
+
+        $this->assertSame(Password::PASSWORD_RESET, Password::broker()->reset([
+            'email' => $staff->email,
+            'token' => $token,
+            'password' => 'NewSecurePassword123!',
+            'password_confirmation' => 'NewSecurePassword123!',
+        ], function (StaffUser $user) use (&$token): void {
+            app(ResetUserPassword::class)->reset($user, [
+                'password' => 'NewSecurePassword123!',
+                'password_confirmation' => 'NewSecurePassword123!',
+            ]);
+            app(CompletePasswordReset::class)(auth()->guard(), $user);
+        }));
+
+        $this->assertTrue(Hash::check('NewSecurePassword123!', $staff->fresh()->password_hash));
+        $this->assertNotEmpty($staff->fresh()->getRememberToken());
+        $this->assertFalse(Password::broker()->tokenExists($staff, $token));
     }
 
     public function test_portals_have_separate_login_pages(): void

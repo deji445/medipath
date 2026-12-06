@@ -166,8 +166,13 @@ return [
     |
     */
 
-    // Staff accounts are provisioned by administrators. Advanced account
-    // recovery and MFA features will be enabled after their schema is added.
-    'features' => [],
+    // Staff accounts are provisioned by administrators; existing staff may
+    // recover access through a time-limited email reset link.
+    'features' => array_filter([
+        env('MEDIPATH_STAFF_EMAIL_RECOVERY_ENABLED', false)
+            && ! in_array(env('MAIL_MAILER', 'log'), ['log', 'array'], true)
+                ? Features::resetPasswords()
+                : null,
+    ]),
 
 ];

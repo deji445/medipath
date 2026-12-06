@@ -30,8 +30,6 @@ class StaffUser extends Authenticatable
 
     protected $authPasswordName = 'password_hash';
 
-    protected $rememberTokenName = '';
-
     protected $fillable = [
         'id',
         'hospital_id',

@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Fortify\Features;
 
 class WorkspaceEntryController extends Controller
 {
@@ -45,6 +46,7 @@ class WorkspaceEntryController extends Controller
 
         return Inertia::render('auth/Login', [
             'portal' => $portal,
+            'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
         ]);
     }

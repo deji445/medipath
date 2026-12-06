@@ -18,6 +18,7 @@ defineOptions({
 defineProps<{
     status?: string;
     portal?: 'hospital' | 'platform';
+    canResetPassword?: boolean;
 }>();
 </script>
 
@@ -78,11 +79,11 @@ defineProps<{
                 Log in
             </Button>
 
-            <p class="text-center text-sm leading-6 text-muted-foreground">
-                Forgot your staff password? Ask a MediPath administrator to
-                reset your access. Hospital administrators can add staff from
-                Staff access after signing in.
-            </p>
+            <a
+                v-if="canResetPassword"
+                href="/forgot-password"
+                class="text-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >Forgot your password?</a>
         </div>
     </Form>
 </template>
