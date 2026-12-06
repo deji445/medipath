@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import {
+    ArrowLeft,
+    ArrowUpRight,
     Building2,
-    CheckCircle2,
     ChevronDown,
     CirclePlus,
     Network,
     ShieldCheck,
-    TriangleAlert,
     Users,
 } from '@lucide/vue';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,6 +40,7 @@ const props = defineProps<{
         staff: number;
     };
     actor: { name: string };
+    detail?: boolean;
 }>();
 
 defineOptions({
@@ -48,22 +49,9 @@ defineOptions({
     },
 });
 
-const selectedId = ref(props.hospitals[0]?.id ?? null);
-const selected = computed(
-    () =>
-        props.hospitals.find((hospital) => hospital.id === selectedId.value) ??
-        null,
-);
+const selected = computed(() => props.detail ? props.hospitals[0] ?? null : null);
 const createOpen = ref(false);
-const pendingSelectedId = ref<string | null>(null);
-const selectedEditor = ref<HTMLElement | null>(null);
 const advancedDetails = ref<HTMLDetailsElement | null>(null);
-const pendingSelected = computed(
-    () =>
-        props.hospitals.find(
-            (hospital) => hospital.id === pendingSelectedId.value,
-        ) ?? null,
-);
 const selectedDisplayName = computed(
     () => selected.value?.brandName || selected.value?.name || '',
 );
@@ -102,7 +90,6 @@ const brandColorPreview = computed(() =>
 
 function loadSelected(hospital: Hospital | null): void {
     if (!hospital) return;
-    pendingSelectedId.value = null;
     editForm.defaults({
         name: hospital.name,
         slug: hospital.slug,
@@ -142,46 +129,9 @@ function updateHospital(): void {
     });
 }
 
-function moveToEditor(): void {
-    if (!window.matchMedia('(max-width: 1279px)').matches) return;
-
-    void nextTick(() => {
-        selectedEditor.value?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start',
-        });
-        selectedEditor.value?.focus({ preventScroll: true });
-    });
-}
-
-function selectHospital(hospital: Hospital): void {
-    if (hospital.id === selectedId.value) return;
-
-    if (editForm.isDirty) {
-        pendingSelectedId.value = hospital.id;
-        return;
-    }
-
-    selectedId.value = hospital.id;
-    moveToEditor();
-}
-
-function discardAndSwitch(): void {
-    const nextId = pendingSelectedId.value;
-
-    if (!nextId) return;
-
-    editForm.reset();
-    editForm.clearErrors();
-    pendingSelectedId.value = null;
-    selectedId.value = nextId;
-    moveToEditor();
-}
-
 function discardChanges(): void {
     editForm.reset();
     editForm.clearErrors();
-    pendingSelectedId.value = null;
 }
 
 function capabilityLabel(value: Hospital['capability']): string {
@@ -190,21 +140,27 @@ function capabilityLabel(value: Hospital['capability']): string {
 </script>
 
 <template>
-    <Head title="Platform hospitals" />
+    <Head :title="detail ? selectedDisplayName : 'Platform hospitals'" />
     <main class="min-h-full bg-slate-50 px-5 py-7 text-slate-950 sm:px-8">
-        <div class="mx-auto max-w-[1500px]">
+        <div class="mx-auto max-w-[1320px]">
+            <Link
+                v-if="detail"
+                href="/platform"
+                class="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-teal-700"
+            ><ArrowLeft class="size-4" aria-hidden="true" /> All hospitals</Link>
             <header
-                class="flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between"
+                class="flex flex-col gap-4 border-b border-slate-200 pb-7 sm:flex-row sm:items-end sm:justify-between"
             >
                 <div>
-                    <h1 class="text-2xl font-semibold tracking-tight">
-                        Hospital network
+                    <h1 class="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
+                        {{ detail ? selectedDisplayName : 'Hospital network' }}
                     </h1>
                     <p class="mt-1 text-sm text-slate-600">
-                        Platform governance · signed in as {{ actor.name }}
+                        {{ detail ? 'Hospital settings and operating status' : `Manage hospital tenants and access · ${actor.name}` }}
                     </p>
                 </div>
                 <Button
+                    v-if="!detail"
                     class="w-full bg-teal-700 text-white hover:bg-teal-800 sm:w-auto"
                     @click="createOpen = !createOpen"
                 >
@@ -216,37 +172,38 @@ function capabilityLabel(value: Hospital['capability']): string {
             </header>
 
             <section
+                v-if="!detail"
                 aria-label="Platform summary"
-                class="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-y border-slate-200 bg-white px-5 py-4 text-sm"
+                class="mt-8 grid overflow-hidden rounded-2xl bg-[#173e35] text-white shadow-[0_12px_28px_-18px_rgba(19,57,49,0.65)] sm:grid-cols-2 lg:grid-cols-4"
             >
-                <p>
-                    <strong class="mr-1 text-lg tabular-nums">{{
+                <p class="flex flex-col gap-2 border-b border-white/15 px-6 py-5 sm:border-r lg:border-b-0">
+                    <span class="text-sm font-medium text-[#cbe5da]">Hospitals</span>
+                    <strong class="text-3xl font-semibold tracking-tight tabular-nums">{{
                         counts.hospitals
                     }}</strong>
-                    <span class="text-slate-600">hospitals</span>
                 </p>
-                <p>
-                    <strong class="mr-1 text-lg tabular-nums">{{
+                <p class="flex flex-col gap-2 border-b border-white/15 px-6 py-5 sm:border-b lg:border-r lg:border-b-0">
+                    <span class="text-sm font-medium text-[#cbe5da]">Active tenants</span>
+                    <strong class="text-3xl font-semibold tracking-tight tabular-nums">{{
                         counts.active
                     }}</strong>
-                    <span class="text-slate-600">active tenants</span>
                 </p>
-                <p>
-                    <strong class="mr-1 text-lg tabular-nums">{{
+                <p class="flex flex-col gap-2 border-b border-white/15 px-6 py-5 sm:border-r sm:border-b-0 lg:border-r">
+                    <span class="text-sm font-medium text-[#cbe5da]">Accepting intake</span>
+                    <strong class="text-3xl font-semibold tracking-tight tabular-nums">{{
                         counts.accepting
                     }}</strong>
-                    <span class="text-slate-600">accepting intake</span>
                 </p>
-                <p>
-                    <strong class="mr-1 text-lg tabular-nums">{{
+                <p class="flex flex-col gap-2 px-6 py-5">
+                    <span class="text-sm font-medium text-[#cbe5da]">Staff accounts</span>
+                    <strong class="text-3xl font-semibold tracking-tight tabular-nums">{{
                         counts.staff
                     }}</strong>
-                    <span class="text-slate-600">staff accounts</span>
                 </p>
             </section>
 
             <form
-                v-if="createOpen"
+                v-if="createOpen && !detail"
                 class="mt-6 border border-teal-200 bg-white"
                 @submit.prevent="createHospital"
             >
@@ -450,10 +407,10 @@ function capabilityLabel(value: Hospital['capability']): string {
             </form>
 
             <div
-                class="mt-6 grid min-h-[620px] overflow-hidden border border-slate-200 bg-white xl:grid-cols-[minmax(420px,0.9fr)_minmax(520px,1.1fr)]"
+                class="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_10px_28px_-24px_rgba(15,23,42,0.45)]"
             >
                 <section
-                    class="border-b border-slate-200 xl:border-r xl:border-b-0"
+                    v-if="!detail"
                 >
                     <div
                         class="flex items-center gap-3 border-b border-slate-200 p-5"
@@ -465,7 +422,7 @@ function capabilityLabel(value: Hospital['capability']): string {
                         <div>
                             <h2 class="font-semibold">Registered hospitals</h2>
                             <p class="text-sm text-slate-600">
-                                Select a tenant to review its operating state.
+                                Open a hospital to review its settings and activity.
                             </p>
                         </div>
                     </div>
@@ -473,19 +430,11 @@ function capabilityLabel(value: Hospital['capability']): string {
                         v-if="hospitals.length"
                         class="divide-y divide-slate-200"
                     >
-                        <button
+                        <Link
                             v-for="hospital in hospitals"
                             :key="hospital.id"
-                            type="button"
-                            :aria-pressed="selectedId === hospital.id"
-                            aria-controls="selected-hospital-editor"
-                            class="grid w-full gap-3 px-5 py-4 text-left transition hover:bg-slate-50 focus-visible:ring-3 focus-visible:ring-teal-700/20 focus-visible:outline-none sm:grid-cols-[minmax(0,1fr)_auto]"
-                            :class="
-                                selectedId === hospital.id
-                                    ? 'bg-teal-50 ring-1 ring-teal-600 ring-inset'
-                                    : 'bg-white'
-                            "
-                            @click="selectHospital(hospital)"
+                            :href="`/platform/hospitals/${hospital.id}`"
+                            class="group grid w-full gap-3 px-5 py-5 text-left transition hover:bg-teal-50/60 focus-visible:bg-teal-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-700 sm:grid-cols-[minmax(0,1fr)_auto]"
                         >
                             <span
                                 ><span class="flex flex-wrap items-center gap-2"
@@ -514,16 +463,7 @@ function capabilityLabel(value: Hospital['capability']): string {
                                 ></span
                             >
                             <span class="text-xs leading-5 sm:text-right">
-                                <span
-                                    v-if="selectedId === hospital.id"
-                                    class="mb-1 inline-flex items-center gap-1 font-semibold text-teal-800"
-                                >
-                                    <CheckCircle2
-                                        class="size-3.5"
-                                        aria-hidden="true"
-                                    />
-                                    Editing
-                                </span>
+                                <ArrowUpRight class="ml-auto mb-1 size-4 text-teal-700 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
                                 <span class="block text-slate-500"
                                     >{{ hospital.staffCount }} staff</span
                                 ><span class="block text-slate-500"
@@ -533,7 +473,7 @@ function capabilityLabel(value: Hospital['capability']): string {
                                     submissions</span
                                 >
                             </span>
-                        </button>
+                        </Link>
                     </div>
                     <div v-else class="p-10 text-center text-sm text-slate-600">
                         No hospitals have been registered.
@@ -541,95 +481,27 @@ function capabilityLabel(value: Hospital['capability']): string {
                 </section>
 
                 <form
-                    v-if="selected"
+                    v-if="detail && selected"
                     id="selected-hospital-editor"
                     class="flex min-w-0 flex-col"
                     @submit.prevent="updateHospital"
                 >
-                    <div
-                        ref="selectedEditor"
-                        tabindex="-1"
-                        class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white p-5 outline-none sm:p-6"
-                    >
-                        <div class="flex min-w-0 items-start gap-3">
-                            <span
-                                class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-800"
-                            >
-                                <ShieldCheck
-                                    class="size-5"
-                                    aria-hidden="true"
-                                />
+                    <div class="flex flex-col gap-5 border-b border-slate-200 bg-[#f4faf7] p-5 sm:p-7">
+                        <div class="flex items-start gap-3">
+                            <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-800">
+                                <ShieldCheck class="size-5" aria-hidden="true" />
                             </span>
                             <div class="min-w-0">
-                                <h2
-                                    class="truncate text-lg font-semibold text-slate-950"
-                                >
-                                    {{ selectedDisplayName }}
-                                </h2>
-                                <p
-                                    class="mt-0.5 truncate text-sm text-slate-600"
-                                >
-                                    {{ selected.name }} · /{{ selected.slug }}
-                                </p>
-                                <p
-                                    class="mt-2 text-sm leading-6 text-slate-600"
-                                >
-                                    Changes affect routing and staff access for
-                                    this hospital only.
-                                </p>
+                                <h2 class="text-xl font-semibold text-slate-950">{{ selectedDisplayName }}</h2>
+                                <p class="mt-1 text-sm text-slate-600">{{ selected.name }} · /{{ selected.slug }}</p>
                             </div>
                         </div>
-                        <span
-                            class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800"
-                        >
-                            <CheckCircle2 class="size-3.5" aria-hidden="true" />
-                            Selected
-                        </span>
-                    </div>
-
-                    <div
-                        v-if="pendingSelected"
-                        class="border-b border-amber-200 bg-amber-50 p-5 text-amber-950 sm:p-6"
-                        role="alert"
-                    >
-                        <div class="flex items-start gap-3">
-                            <TriangleAlert
-                                class="mt-0.5 size-5 shrink-0"
-                                aria-hidden="true"
-                            />
-                            <div>
-                                <p class="font-semibold">
-                                    Save or discard changes before switching
-                                </p>
-                                <p class="mt-1 text-sm leading-6">
-                                    You are editing {{ selectedDisplayName }}.
-                                    Switching to
-                                    {{
-                                        pendingSelected.brandName ||
-                                        pendingSelected.name
-                                    }}
-                                    would replace the unsaved form values.
-                                </p>
-                                <div class="mt-4 flex flex-wrap gap-2">
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        class="bg-amber-900 text-white hover:bg-amber-950"
-                                        @click="discardAndSwitch"
-                                    >
-                                        Discard and switch
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        @click="pendingSelectedId = null"
-                                    >
-                                        Keep editing
-                                    </Button>
-                                </div>
-                            </div>
+                        <div class="grid gap-3 text-sm sm:grid-cols-3">
+                            <p><strong class="block text-xl tabular-nums text-slate-950">{{ selected.staffCount }}</strong><span class="text-slate-600">Staff accounts</span></p>
+                            <p><strong class="block text-xl tabular-nums text-slate-950">{{ selected.submissionCount }}</strong><span class="text-slate-600">Intake records</span></p>
+                            <p><strong class="block text-sm font-semibold text-slate-950">{{ selected.isActive ? 'Active' : 'Inactive' }}</strong><span class="text-slate-600">Tenant status</span></p>
                         </div>
+                        <p class="text-sm leading-6 text-slate-700">Hospital staff sign in through the <a href="/hospital/login" class="font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950">hospital workspace</a>. These settings control this hospital’s routing and staff access.</p>
                     </div>
                     <div class="flex-1">
                         <fieldset
@@ -885,7 +757,7 @@ function capabilityLabel(value: Hospital['capability']): string {
                     </footer>
                 </form>
                 <div
-                    v-else
+                    v-else-if="detail"
                     class="flex items-center justify-center p-10 text-center text-sm text-slate-600"
                 >
                     <div>

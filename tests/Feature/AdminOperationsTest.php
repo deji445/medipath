@@ -227,6 +227,18 @@ class AdminOperationsTest extends TestCase
                 ->component('platform/Index')
                 ->where('counts.hospitals', 1)
                 ->where('hospitals.0.id', $hospital->id));
+
+        $this->actingAs($hospitalAdmin)
+            ->get(route('platform.hospitals.show', $hospital))
+            ->assertForbidden();
+
+        $this->actingAs($this->superAdmin())
+            ->get(route('platform.hospitals.show', $hospital))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('platform/Index')
+                ->where('detail', true)
+                ->where('hospitals.0.id', $hospital->id));
     }
 
     public function test_super_admin_dashboard_link_redirects_to_the_platform_workspace(): void

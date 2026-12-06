@@ -40,6 +40,19 @@ class PlatformHospitalController extends Controller
         ]);
     }
 
+    public function show(Request $request, Hospital $hospital): Response
+    {
+        $actor = $this->superAdmin($request);
+        $hospital->loadCount(['staffUsers', 'submissions']);
+
+        return Inertia::render('platform/Index', [
+            'hospitals' => [$this->hospitalData($hospital)],
+            'counts' => ['hospitals' => 0, 'active' => 0, 'accepting' => 0, 'staff' => 0],
+            'actor' => ['name' => $actor->name],
+            'detail' => true,
+        ]);
+    }
+
     public function store(StoreHospitalRequest $request, AuditRecorder $audit): RedirectResponse
     {
         /** @var StaffUser $actor */

@@ -122,6 +122,8 @@ Route::middleware(['auth', 'verified', 'staff.tenant'])->group(function () {
 Route::middleware(['auth', 'verified'])->prefix('platform')->name('platform.')->group(function () {
     Route::get('/', [PlatformHospitalController::class, 'index'])->name('index');
     Route::post('hospitals', [PlatformHospitalController::class, 'store'])->name('hospitals.store');
+    Route::get('hospitals/{hospital}', [PlatformHospitalController::class, 'show'])
+        ->name('hospitals.show');
     Route::patch('hospitals/{hospital}', [PlatformHospitalController::class, 'update'])
         ->name('hospitals.update');
     Route::get('consultant-requests', [ConsultantRequestQueueController::class, 'index'])
