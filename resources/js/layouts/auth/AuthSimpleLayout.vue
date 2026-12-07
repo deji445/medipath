@@ -29,7 +29,7 @@ defineProps<{
                 class="flex w-fit items-center gap-3 rounded-md text-xl font-semibold outline-none focus-visible:ring-3 focus-visible:ring-[#197f6d]/30"
             >
                 <AppLogoIcon class="size-11 text-teal-700" />
-                MediPath AI
+                MediPath
             </Link>
 
             <div class="my-auto max-w-xl py-16">
@@ -97,7 +97,7 @@ defineProps<{
                     class="mb-10 flex w-fit items-center gap-3 rounded-md text-lg font-semibold outline-none focus-visible:ring-3 focus-visible:ring-[#197f6d]/30 lg:hidden"
                 >
                     <AppLogoIcon class="size-9 text-teal-700" />
-                    MediPath AI
+                    MediPath
                 </Link>
 
                 <div

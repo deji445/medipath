@@ -7,7 +7,7 @@ import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { initializePageLocalization } from '@/lib/pageLocalization';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = 'MediPath';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),

@@ -67,7 +67,7 @@ return [
         'geocoding' => [
             'enabled' => (bool) env('MEDIPATH_GEOCODING_ENABLED', true),
             'endpoint' => env('MEDIPATH_GEOCODING_ENDPOINT', 'https://nominatim.openstreetmap.org/search'),
-            'user_agent' => env('MEDIPATH_GEOCODING_USER_AGENT', 'MediPath-AI-Prototype/1.0'),
+            'user_agent' => env('MEDIPATH_GEOCODING_USER_AGENT', 'MediPath-Prototype/1.0'),
         ],
     ],
     'demo_staff_password' => env('MEDIPATH_DEMO_STAFF_PASSWORD'),

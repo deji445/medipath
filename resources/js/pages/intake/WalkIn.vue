@@ -25,7 +25,7 @@ defineProps<{
             <Link
                 href="/"
                 class="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4"
-                ><AppLogoIcon class="size-7" /> MediPath AI</Link
+                ><AppLogoIcon class="size-7" /> MediPath</Link
             >
             <section
                 class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"

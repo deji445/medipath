@@ -52,13 +52,18 @@
                 opacity: 1; transition: opacity 280ms ease;
             }
             html.brand-splash-leaving .brand-splash { opacity: 0; pointer-events: none; }
-            .brand-splash__art { position: relative; width: min(88vw, 760px); }
-            .brand-splash__logo { display: block; width: 100%; height: auto; }
-            .brand-splash__pulse { position: absolute; inset: 0; width: 100%; height: 100%;
-                overflow: visible; pointer-events: none; }
-            .brand-splash__pulse path { stroke-dasharray: 400; stroke-dashoffset: 400;
+            .brand-splash__art { display: flex; align-items: center; gap: clamp(14px, 3vw, 32px);
+                width: min(88vw, 760px); }
+            .brand-splash__mark { display: block; width: clamp(112px, 22vw, 190px); height: auto; flex: none; }
+            .brand-splash__wordmark { display: grid; gap: 8px; min-width: 0; }
+            .brand-splash__name { font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+                font-size: clamp(2.4rem, 7vw, 5.5rem); font-weight: 700; line-height: 1;
+                letter-spacing: -0.035em; white-space: nowrap; }
+            .brand-splash__tagline { font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+                font-size: clamp(0.95rem, 2.3vw, 1.65rem); letter-spacing: 0.13em; white-space: nowrap; }
+            .brand-splash__pulse { stroke-dasharray: 400; stroke-dashoffset: 400;
                 filter: drop-shadow(0 0 5px #7cecff);
-                animation: brand-heartbeat 900ms ease-in-out 2; }
+                animation: brand-heartbeat 950ms ease-in-out 3; }
             @keyframes brand-heartbeat {
                 0% { stroke-dashoffset: 400; opacity: 0; }
                 13% { opacity: 1; }
@@ -66,8 +71,14 @@
                 78%, 100% { stroke-dashoffset: 0; opacity: 0; }
             }
             @media (prefers-reduced-motion: reduce) {
-                .brand-splash__pulse path { animation: none; }
+                .brand-splash__pulse { animation: none; }
                 html.brand-splash-pending .brand-splash { transition: none; }
+            }
+            @media (max-width: 480px) {
+                .brand-splash__art { gap: 12px; }
+                .brand-splash__mark { width: 94px; }
+                .brand-splash__name { font-size: 2.25rem; }
+                .brand-splash__tagline { font-size: 0.88rem; letter-spacing: 0.05em; }
             }
         </style>
 
@@ -79,12 +90,19 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
-        <div class="brand-splash" aria-label="MediPath AI opening screen">
+        <div class="brand-splash" aria-label="MediPath opening screen">
             <div class="brand-splash__art">
-                <img class="brand-splash__logo" src="/medipath-logo.jpg" alt="MediPath AI. Right Care. Faster." width="1080" height="553">
-                <svg class="brand-splash__pulse" viewBox="0 0 1080 553" aria-hidden="true" focusable="false">
-                    <path d="M140 237h41l20-37 20 69 32-81 17 49h68" pathLength="400" fill="none" stroke="#8bedff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+                <svg class="brand-splash__mark" viewBox="0 0 360 340" aria-hidden="true" focusable="false">
+                    <path d="M180 76C156 48 126 23 86 26 47 29 18 65 20 107c2 48 45 87 96 128M180 76c24-28 54-53 94-50 39 3 68 39 66 81-2 48-45 87-96 128" fill="none" stroke="#058ff3" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M89 145h41l19-35 22 67 25-77 16 45h61" fill="none" stroke="#00a9fb" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" />
+                    <path class="brand-splash__pulse" d="M89 145h41l19-35 22 67 25-77 16 45h61" pathLength="400" fill="none" stroke="#8bedff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M180 196c-31 0-52 23-52 52 0 28 52 83 52 83s52-55 52-83c0-29-21-52-52-52Z" fill="#05dfae" />
+                    <circle cx="180" cy="248" r="20" fill="#00122d" />
                 </svg>
+                <div class="brand-splash__wordmark" aria-label="MediPath. Right Care. Faster.">
+                    <span class="brand-splash__name">MediPath</span>
+                    <span class="brand-splash__tagline">Right Care. Faster.</span>
+                </div>
             </div>
         </div>
         <x-inertia::app />
@@ -101,7 +119,7 @@
                     }, 280);
                 }
                 if (document.documentElement.classList.contains('brand-splash-pending')) {
-                    setTimeout(dismiss, 1900);
+                    setTimeout(dismiss, 3400);
                 }
             })();
         </script>

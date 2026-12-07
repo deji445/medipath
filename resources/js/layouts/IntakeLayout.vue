@@ -61,7 +61,7 @@ watch(() => page.url, revealCurrentStage);
                     class="flex min-h-11 items-center gap-3 rounded-md text-lg font-semibold outline-none focus-visible:ring-3 focus-visible:ring-teal-700/30"
                 >
                     <AppLogoIcon class="size-9 text-[#197f6d]" />
-                    <span class="whitespace-nowrap max-[420px]:sr-only">MediPath AI</span>
+                    <span class="whitespace-nowrap max-[420px]:sr-only">MediPath</span>
                 </Link>
                 <div class="ml-auto flex items-center gap-2">
                     <LanguageSwitch />

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 340" fill="none">
-  <title>MediPath AI</title>
+  <title>MediPath</title>
   <path d="M180 76C156 48 126 23 86 26 47 29 18 65 20 107c2 48 45 87 96 128M180 76c24-28 54-53 94-50 39 3 68 39 66 81-2 48-45 87-96 128" stroke="#058ff3" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M89 145h41l19-35 22 67 25-77 16 45h61" stroke="#00a9fb" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M180 196c-31 0-52 23-52 52 0 28 52 83 52 83s52-55 52-83c0-29-21-52-52-52Z" fill="#05dfae"/>
