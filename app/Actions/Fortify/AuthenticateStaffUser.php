@@ -29,10 +29,10 @@ class AuthenticateStaffUser
         }
 
         if (! $staffUser->isSuperAdmin()) {
-            $initials = Str::upper(trim((string) $request->input('hospital_initials')));
+            $selectedHospitalId = (string) $request->input('hospital_id');
             $hospital = $staffUser->hospital;
 
-            if (! $hospital?->is_active || ! hash_equals($hospital->initials(), $initials)) {
+            if (! $hospital?->is_active || ! hash_equals($hospital->getKey(), $selectedHospitalId)) {
                 return null;
             }
         }

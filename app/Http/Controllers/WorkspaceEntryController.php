@@ -53,6 +53,14 @@ class WorkspaceEntryController extends Controller
 
         return Inertia::render('auth/Login', [
             'portal' => $portal,
+            'hospitals' => $portal === 'hospital'
+                ? Hospital::query()->where('is_active', true)->orderBy('name')->get(['id', 'name'])
+                    ->map(fn (Hospital $hospital): array => [
+                        'id' => $hospital->id,
+                        'name' => $hospital->name,
+                        'initials' => $hospital->initials(),
+                    ])
+                : [],
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
         ]);

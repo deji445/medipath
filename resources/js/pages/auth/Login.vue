@@ -19,6 +19,7 @@ defineProps<{
     status?: string;
     portal?: 'hospital' | 'platform';
     canResetPassword?: boolean;
+    hospitals?: { id: string; name: string; initials: string }[];
 }>();
 </script>
 
@@ -56,23 +57,20 @@ defineProps<{
             </div>
 
             <div v-if="portal === 'hospital'" class="grid gap-2">
-                <Label for="hospital_initials">Hospital initials</Label>
-                <Input
-                    id="hospital_initials"
-                    name="hospital_initials"
-                    type="text"
+                <Label for="hospital_id">Hospital</Label>
+                <select
+                    id="hospital_id"
+                    name="hospital_id"
                     required
                     :tabindex="2"
-                    autocomplete="off"
-                    autocapitalize="characters"
-                    maxlength="12"
-                    placeholder="e.g. AP"
-                    class="uppercase"
-                />
-                <p class="text-sm text-muted-foreground">
-                    Enter the initials of your hospital, such as AP for Adabraka Polyclinic.
-                </p>
-                <InputError :message="errors.hospital_initials" />
+                    class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                    <option value="" disabled selected>Select your hospital</option>
+                    <option v-for="hospital in hospitals" :key="hospital.id" :value="hospital.id">
+                        {{ hospital.name }} ({{ hospital.initials }})
+                    </option>
+                </select>
+                <InputError :message="errors.hospital_id" />
             </div>
 
             <div class="grid gap-2">

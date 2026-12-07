@@ -154,10 +154,13 @@ class StaffAuthenticationTest extends TestCase
 
     public function test_portals_have_separate_login_pages(): void
     {
+        $hospital = $this->createHospital('Adabraka Polyclinic');
         $this->get('/hospital/login')->assertOk()->assertInertia(fn ($page) => $page
-            ->component('auth/Login')->where('portal', 'hospital'));
+            ->component('auth/Login')->where('portal', 'hospital')
+            ->where('hospitals.0.id', $hospital->id)
+            ->where('hospitals.0.initials', 'AP'));
         $this->get('/platform/login')->assertOk()->assertInertia(fn ($page) => $page
-            ->component('auth/Login')->where('portal', 'platform'));
+            ->component('auth/Login')->where('portal', 'platform')->where('hospitals', []));
         $this->get('/platform')->assertRedirect('/platform/login');
         $this->get('/hospital/settings')->assertRedirect('/hospital/login');
     }
@@ -203,26 +206,27 @@ class StaffAuthenticationTest extends TestCase
         ])));
         $this->assertTrue($staff->is(app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', [
             'email' => 'staff@medipath.test', 'password' => 'correct-password', 'portal' => 'hospital',
-            'hospital_initials' => 'ap',
+            'hospital_id' => $hospital->id,
         ]))));
     }
 
-    public function test_hospital_staff_must_enter_their_hospitals_initials(): void
+    public function test_hospital_staff_must_select_their_own_hospital(): void
     {
         $hospital = $this->createHospital('Korle Bu Teaching Hospital');
+        $otherHospital = $this->createHospital('Adabraka Polyclinic');
         $staff = $this->createStaffUser(isActive: true);
         $staff->update(['role' => StaffRole::HospitalAdmin, 'hospital_id' => $hospital->id]);
 
-        foreach (['', 'AP', 'KBH'] as $initials) {
+        foreach (['', $otherHospital->id, 'not-a-hospital'] as $selectedHospitalId) {
             $this->assertNull(app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', [
                 'email' => $staff->email, 'password' => 'correct-password', 'portal' => 'hospital',
-                'hospital_initials' => $initials,
+                'hospital_id' => $selectedHospitalId,
             ])));
         }
 
         $this->assertTrue($staff->is(app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', [
             'email' => $staff->email, 'password' => 'correct-password', 'portal' => 'hospital',
-            'hospital_initials' => 'kbth',
+            'hospital_id' => $hospital->id,
         ]))));
     }
 
