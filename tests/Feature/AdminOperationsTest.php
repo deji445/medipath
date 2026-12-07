@@ -213,6 +213,57 @@ class AdminOperationsTest extends TestCase
         ]);
     }
 
+    public function test_super_admin_can_open_access_to_an_existing_hospital_once(): void
+    {
+        $hospital = $this->hospital('alpha');
+        $superAdmin = $this->superAdmin();
+        $anotherHospital = $this->hospital('beta');
+        $otherAdmin = $this->staff($anotherHospital, StaffRole::HospitalAdmin, 'admin@beta.test');
+        $details = [
+            'first_name' => 'Ama',
+            'last_name' => 'Mensah',
+            'email' => 'ama@alpha.test',
+            'password' => 'SecureDemo123',
+            'password_confirmation' => 'SecureDemo123',
+        ];
+
+        $this->actingAs($otherAdmin)
+            ->post(route('platform.hospitals.initial-admin.store', $hospital), $details)
+            ->assertForbidden();
+
+        $this->actingAs($superAdmin)
+            ->get(route('platform.hospitals.show', $hospital))
+            ->assertInertia(fn (Assert $page) => $page->where('needsInitialAdmin', true));
+
+        $this->actingAs($superAdmin)
+            ->post(route('platform.hospitals.initial-admin.store', $hospital), $details)
+            ->assertRedirect();
+
+        $admin = StaffUser::query()->where('email', 'ama@alpha.test')->firstOrFail();
+        $this->assertSame($hospital->id, $admin->hospital_id);
+        $this->assertSame(StaffRole::HospitalAdmin, $admin->role);
+        $this->assertTrue(Hash::check('SecureDemo123', $admin->password_hash));
+        $this->assertDatabaseHas('audit_events', [
+            'action' => 'platform.hospital.initial_admin_created',
+            'entity_id' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('hospital.entry', $hospital))
+            ->assertRedirect(route('dashboard'));
+
+        $this->actingAs($superAdmin)
+            ->get(route('platform.hospitals.show', $hospital))
+            ->assertInertia(fn (Assert $page) => $page->where('needsInitialAdmin', false));
+
+        $this->actingAs($superAdmin)
+            ->post(route('platform.hospitals.initial-admin.store', $hospital), [
+                ...$details,
+                'email' => 'second@alpha.test',
+            ])
+            ->assertSessionHasErrors('email');
+    }
+
     public function test_platform_is_exclusive_to_super_admins(): void
     {
         $hospital = $this->hospital('alpha');

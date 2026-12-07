@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\StaffRole;
 use App\Http\Requests\Platform\StoreHospitalRequest;
+use App\Http\Requests\Platform\StoreInitialHospitalAdminRequest;
 use App\Http\Requests\Platform\UpdateHospitalRequest;
 use App\Models\Hospital;
 use App\Models\StaffUser;
@@ -12,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,7 +52,37 @@ class PlatformHospitalController extends Controller
             'counts' => ['hospitals' => 0, 'active' => 0, 'accepting' => 0, 'staff' => 0],
             'actor' => ['name' => $actor->name],
             'detail' => true,
+            'needsInitialAdmin' => ! $hospital->staffUsers()->where('role', StaffRole::HospitalAdmin->value)->where('is_active', true)->exists(),
         ]);
+    }
+
+    public function storeInitialAdmin(StoreInitialHospitalAdminRequest $request, Hospital $hospital, AuditRecorder $audit): RedirectResponse
+    {
+        /** @var StaffUser $actor */
+        $actor = $request->user();
+        $data = $request->validated();
+
+        DB::transaction(function () use ($hospital, $data, $actor, $audit): void {
+            $hospital = Hospital::query()->lockForUpdate()->findOrFail($hospital->id);
+            if ($hospital->staffUsers()->where('role', StaffRole::HospitalAdmin->value)->where('is_active', true)->exists()) {
+                throw ValidationException::withMessages(['email' => 'This hospital already has an active administrator.']);
+            }
+
+            $admin = StaffUser::query()->create([
+                'id' => (string) Str::uuid(),
+                'hospital_id' => $hospital->id,
+                'email' => mb_strtolower(trim($data['email'])),
+                'password_hash' => $data['password'],
+                'first_name' => $data['first_name'],
+                'last_name' => $data['last_name'],
+                'role' => StaffRole::HospitalAdmin,
+                'is_active' => true,
+            ]);
+
+            $audit->record($actor, 'platform.hospital.initial_admin_created', $admin, ['hospital_id' => $hospital->id]);
+        });
+
+        return back()->with('status', 'platform-hospital-admin-created');
     }
 
     public function store(StoreHospitalRequest $request, AuditRecorder $audit): RedirectResponse
@@ -125,6 +157,7 @@ class PlatformHospitalController extends Controller
             'routingMode' => $hospital->routing_mode->value,
             'acceptingSubmissions' => $hospital->accepting_submissions,
             'isActive' => $hospital->is_active,
+            'isLivePartner' => (bool) $hospital->is_live_partner,
             'staffCount' => (int) $hospital->staff_users_count,
             'submissionCount' => (int) $hospital->submissions_count,
         ];

@@ -124,6 +124,8 @@ Route::middleware(['auth', 'verified'])->prefix('platform')->name('platform.')->
     Route::post('hospitals', [PlatformHospitalController::class, 'store'])->name('hospitals.store');
     Route::get('hospitals/{hospital}', [PlatformHospitalController::class, 'show'])
         ->name('hospitals.show');
+    Route::post('hospitals/{hospital}/initial-admin', [PlatformHospitalController::class, 'storeInitialAdmin'])
+        ->name('hospitals.initial-admin.store');
     Route::patch('hospitals/{hospital}', [PlatformHospitalController::class, 'update'])
         ->name('hospitals.update');
     Route::get('consultant-requests', [ConsultantRequestQueueController::class, 'index'])

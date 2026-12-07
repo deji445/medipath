@@ -7,8 +7,9 @@ import {
     ChevronDown,
     CirclePlus,
     Network,
-    ShieldCheck,
+    Search,
     Users,
+    X,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
@@ -27,6 +28,7 @@ type Hospital = {
     routingMode: 'AUTO' | 'MANUAL';
     acceptingSubmissions: boolean;
     isActive: boolean;
+    isLivePartner: boolean;
     staffCount: number;
     submissionCount: number;
 };
@@ -41,6 +43,7 @@ const props = defineProps<{
     };
     actor: { name: string };
     detail?: boolean;
+    needsInitialAdmin?: boolean;
 }>();
 
 defineOptions({
@@ -51,10 +54,43 @@ defineOptions({
 
 const selected = computed(() => props.detail ? props.hospitals[0] ?? null : null);
 const createOpen = ref(false);
+const hospitalSearch = ref('');
 const advancedDetails = ref<HTMLDetailsElement | null>(null);
 const selectedDisplayName = computed(
     () => selected.value?.brandName || selected.value?.name || '',
 );
+const markerColors = ['#286D62', '#315D78', '#76573D', '#695981', '#5D6D32', '#8A4D5B'];
+const filteredHospitals = computed(() => {
+    const query = hospitalSearch.value.trim().toLocaleLowerCase();
+    if (!query) return props.hospitals;
+
+    return props.hospitals.filter((hospital) =>
+        [hospital.name, hospital.brandName, hospital.address, capabilityLabel(hospital.capability)]
+            .filter(Boolean)
+            .join(' ')
+            .toLocaleLowerCase()
+            .includes(query),
+    );
+});
+
+function markerColor(hospital: Hospital): string {
+    let hash = 2166136261;
+    for (const character of hospital.id) {
+        hash ^= character.charCodeAt(0);
+        hash = Math.imul(hash, 16777619);
+    }
+
+    return markerColors[(hash >>> 0) % markerColors.length];
+}
+
+function markerInitials(hospital: Hospital): string {
+    return (hospital.brandName || hospital.name)
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((word) => word.charAt(0).toUpperCase())
+        .join('');
+}
 
 const createForm = useForm({
     name: '',
@@ -69,6 +105,13 @@ const createForm = useForm({
     admin_email: '',
     admin_password: '',
     admin_password_confirmation: '',
+});
+const initialAdminForm = useForm({
+    first_name: '',
+    last_name: '',
+    email: '',
+    password: '',
+    password_confirmation: '',
 });
 
 const editForm = useForm({
@@ -114,6 +157,14 @@ function createHospital(): void {
             createForm.reset();
             createOpen.value = false;
         },
+    });
+}
+
+function createInitialAdmin(): void {
+    if (!selected.value) return;
+    initialAdminForm.post(`/platform/hospitals/${selected.value.id}/initial-admin`, {
+        preserveScroll: true,
+        onSuccess: () => initialAdminForm.reset(),
     });
 }
 
@@ -406,6 +457,24 @@ function capabilityLabel(value: Hospital['capability']): string {
                 </div>
             </form>
 
+            <section v-if="detail && selected && needsInitialAdmin" class="mt-8 rounded-2xl border border-teal-200 bg-white p-5 sm:p-7">
+                <div class="flex items-start gap-3">
+                    <Users class="mt-0.5 size-5 shrink-0 text-teal-800" aria-hidden="true" />
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-950">{{ selected.isLivePartner ? 'Give this hospital access' : 'Set up a demo hospital workspace' }}</h2>
+                        <p class="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Create its first administrator. They can sign in to a separate admissions dashboard and add their own staff. {{ selected.isLivePartner ? '' : 'This prototype does not connect to the real hospital.' }}</p>
+                    </div>
+                </div>
+                <form class="mt-6 grid gap-4 sm:grid-cols-2" @submit.prevent="createInitialAdmin">
+                    <div><Label for="initial-admin-first">First name</Label><Input id="initial-admin-first" v-model="initialAdminForm.first_name" class="mt-2" autocomplete="given-name" required /><InputError class="mt-1" :message="initialAdminForm.errors.first_name" /></div>
+                    <div><Label for="initial-admin-last">Last name</Label><Input id="initial-admin-last" v-model="initialAdminForm.last_name" class="mt-2" autocomplete="family-name" required /><InputError class="mt-1" :message="initialAdminForm.errors.last_name" /></div>
+                    <div class="sm:col-span-2"><Label for="initial-admin-email">Work email</Label><Input id="initial-admin-email" v-model="initialAdminForm.email" class="mt-2" type="email" autocomplete="off" required /><InputError class="mt-1" :message="initialAdminForm.errors.email" /></div>
+                    <div><Label for="initial-admin-password">Password</Label><Input id="initial-admin-password" v-model="initialAdminForm.password" class="mt-2" type="password" autocomplete="new-password" minlength="12" required /><InputError class="mt-1" :message="initialAdminForm.errors.password" /></div>
+                    <div><Label for="initial-admin-confirm">Confirm password</Label><Input id="initial-admin-confirm" v-model="initialAdminForm.password_confirmation" class="mt-2" type="password" autocomplete="new-password" minlength="12" required /></div>
+                    <div class="sm:col-span-2"><Button type="submit" class="bg-teal-700 text-white hover:bg-teal-800" :disabled="initialAdminForm.processing">{{ initialAdminForm.processing ? 'Creating…' : 'Create hospital admin' }}</Button></div>
+                </form>
+            </section>
+
             <div
                 class="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_10px_28px_-24px_rgba(15,23,42,0.45)]"
             >
@@ -413,67 +482,76 @@ function capabilityLabel(value: Hospital['capability']): string {
                     v-if="!detail"
                 >
                     <div
-                        class="flex items-center gap-3 border-b border-slate-200 p-5"
+                        class="flex flex-col gap-4 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between"
                     >
-                        <Network
-                            class="size-5 text-teal-700"
-                            aria-hidden="true"
-                        />
-                        <div>
-                            <h2 class="font-semibold">Registered hospitals</h2>
-                            <p class="text-sm text-slate-600">
-                                Open a hospital to review its settings and activity.
-                            </p>
+                        <div class="flex items-center gap-3">
+                            <Network class="size-5 shrink-0 text-teal-700" aria-hidden="true" />
+                            <div>
+                                <h2 class="font-semibold">Registered hospitals</h2>
+                                <p class="text-sm text-slate-600">Open a hospital to review its settings and activity.</p>
+                            </div>
+                        </div>
+                        <p v-if="hospitals.length" class="text-sm tabular-nums text-slate-600" aria-live="polite">
+                            {{ filteredHospitals.length }} of {{ hospitals.length }} shown
+                        </p>
+                    </div>
+                    <div v-if="hospitals.length" class="border-b border-slate-200 bg-slate-50/70 px-5 py-4">
+                        <div class="relative max-w-md">
+                            <Search class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                            <label for="hospital-search" class="sr-only">Search hospitals</label>
+                            <input
+                                id="hospital-search"
+                                v-model="hospitalSearch"
+                                type="text"
+                                role="searchbox"
+                                autocomplete="off"
+                                placeholder="Search hospitals or locations"
+                                class="h-11 w-full rounded-lg border border-slate-300 bg-white pr-11 pl-10 text-sm text-slate-950 placeholder:text-slate-500 focus-visible:border-teal-700 focus-visible:ring-3 focus-visible:ring-teal-700/20 focus-visible:outline-none"
+                            />
+                            <button
+                                v-if="hospitalSearch"
+                                type="button"
+                                aria-label="Clear hospital search"
+                                class="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-700"
+                                @click="hospitalSearch = ''"
+                            ><X class="size-4" aria-hidden="true" /></button>
                         </div>
                     </div>
                     <div
-                        v-if="hospitals.length"
+                        v-if="filteredHospitals.length"
                         class="divide-y divide-slate-200"
                     >
                         <Link
-                            v-for="hospital in hospitals"
+                            v-for="hospital in filteredHospitals"
                             :key="hospital.id"
                             :href="`/platform/hospitals/${hospital.id}`"
-                            class="group grid w-full gap-3 px-5 py-5 text-left transition hover:bg-teal-50/60 focus-visible:bg-teal-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-700 sm:grid-cols-[minmax(0,1fr)_auto]"
+                            class="group flex w-full items-start gap-4 px-5 py-5 text-left transition hover:bg-teal-50/60 focus-visible:bg-teal-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-700 sm:items-center"
                         >
                             <span
-                                ><span class="flex flex-wrap items-center gap-2"
-                                    ><span class="font-semibold">{{
-                                        hospital.brandName || hospital.name
-                                    }}</span
-                                    ><span
-                                        v-if="!hospital.isActive"
-                                        class="text-xs font-medium text-red-700"
-                                        >Inactive</span
-                                    ><span
-                                        v-else-if="
-                                            !hospital.acceptingSubmissions
-                                        "
-                                        class="text-xs font-medium text-amber-700"
-                                        >Paused</span
-                                    ></span
-                                ><span class="mt-1 block text-sm text-slate-600"
-                                    >{{ capabilityLabel(hospital.capability) }}
-                                    ·
-                                    {{
-                                        hospital.routingMode === 'AUTO'
-                                            ? 'Automatic routing'
-                                            : 'Manual routing'
-                                    }}</span
-                                ></span
-                            >
-                            <span class="text-xs leading-5 sm:text-right">
-                                <ArrowUpRight class="ml-auto mb-1 size-4 text-teal-700 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
-                                <span class="block text-slate-500"
-                                    >{{ hospital.staffCount }} staff</span
-                                ><span class="block text-slate-500"
-                                    >{{
-                                        hospital.submissionCount
-                                    }}
-                                    submissions</span
-                                >
+                                class="flex size-12 shrink-0 items-center justify-center rounded-xl text-sm font-bold tracking-wide text-white"
+                                :style="{ backgroundColor: markerColor(hospital) }"
+                                aria-hidden="true"
+                            >{{ markerInitials(hospital) }}</span>
+                            <span class="min-w-0 flex-1">
+                                <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                    <span class="font-semibold text-slate-950">{{ hospital.brandName || hospital.name }}</span>
+                                    <span v-if="!hospital.isActive" class="text-xs font-semibold text-red-700">Inactive</span>
+                                    <span v-else-if="!hospital.acceptingSubmissions" class="text-xs font-semibold text-amber-700">Paused</span>
+                                </span>
+                                <span class="mt-1 block text-sm text-slate-600">{{ capabilityLabel(hospital.capability) }} · {{ hospital.routingMode === 'AUTO' ? 'Automatic routing' : 'Manual routing' }}</span>
+                                <span v-if="hospital.address" class="mt-1 block truncate text-xs text-slate-500">{{ hospital.address }}</span>
                             </span>
+                            <span class="hidden shrink-0 text-right text-xs leading-5 text-slate-600 sm:block">
+                                <span class="block">{{ hospital.staffCount }} staff</span>
+                                <span class="block">{{ hospital.submissionCount }} submissions</span>
+                            </span>
+                            <ArrowUpRight class="mt-1 size-4 shrink-0 text-teal-700 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 sm:mt-0" aria-hidden="true" />
                         </Link>
+                    </div>
+                    <div v-else-if="hospitals.length" class="p-10 text-center">
+                        <p class="font-semibold text-slate-950">No matching hospitals</p>
+                        <p class="mt-1 text-sm text-slate-600">Try another name or location.</p>
+                        <button type="button" class="mt-4 text-sm font-semibold text-teal-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-teal-700" @click="hospitalSearch = ''">Clear search</button>
                     </div>
                     <div v-else class="p-10 text-center text-sm text-slate-600">
                         No hospitals have been registered.
@@ -488,8 +566,8 @@ function capabilityLabel(value: Hospital['capability']): string {
                 >
                     <div class="flex flex-col gap-5 border-b border-slate-200 bg-[#f4faf7] p-5 sm:p-7">
                         <div class="flex items-start gap-3">
-                            <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-800">
-                                <ShieldCheck class="size-5" aria-hidden="true" />
+                            <span class="flex size-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white" :style="{ backgroundColor: markerColor(selected) }" aria-hidden="true">
+                                {{ markerInitials(selected) }}
                             </span>
                             <div class="min-w-0">
                                 <h2 class="text-xl font-semibold text-slate-950">{{ selectedDisplayName }}</h2>
@@ -501,7 +579,7 @@ function capabilityLabel(value: Hospital['capability']): string {
                             <p><strong class="block text-xl tabular-nums text-slate-950">{{ selected.submissionCount }}</strong><span class="text-slate-600">Intake records</span></p>
                             <p><strong class="block text-sm font-semibold text-slate-950">{{ selected.isActive ? 'Active' : 'Inactive' }}</strong><span class="text-slate-600">Tenant status</span></p>
                         </div>
-                        <p class="text-sm leading-6 text-slate-700">Hospital staff sign in through the <a href="/hospital/login" class="font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950">hospital workspace</a>. These settings control this hospital’s routing and staff access.</p>
+                        <p class="text-sm leading-6 text-slate-700">Staff entry: <span class="font-semibold text-slate-950">{{ `/hospitals/${selected.slug}` }}</span>. A staff account opens this tenant’s admissions dashboard, separate from the platform admin page.</p>
                     </div>
                     <div class="flex-1">
                         <fieldset

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import AuthLayout from '@/layouts/auth/AuthSimpleLayout.vue';
-import MediBuddy from '@/components/MediBuddy.vue';
 import { usePage } from '@inertiajs/vue3';
 const page = usePage();
 
@@ -29,5 +28,4 @@ const { title = '', description = '' } = defineProps<{
     >
         <slot />
     </AuthLayout>
-    <MediBuddy />
 </template>
