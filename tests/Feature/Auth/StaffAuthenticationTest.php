@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Actions\Fortify\AuthenticateStaffUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Enums\StaffRole;
+use App\Models\Hospital;
 use App\Models\StaffUser;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
@@ -24,6 +25,14 @@ class StaffAuthenticationTest extends TestCase
         parent::setUp();
 
         Schema::dropIfExists('staff_users');
+        Schema::dropIfExists('hospitals');
+        Schema::create('hospitals', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('slug')->unique();
+            $table->string('name');
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
+        });
         Schema::create('staff_users', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('hospital_id')->nullable();
@@ -187,13 +196,44 @@ class StaffAuthenticationTest extends TestCase
     public function test_hospital_staff_cannot_sign_in_through_platform_portal(): void
     {
         $staff = $this->createStaffUser(isActive: true);
-        $staff->update(['role' => StaffRole::HospitalAdmin, 'hospital_id' => (string) Str::uuid()]);
+        $hospital = $this->createHospital('Adabraka Polyclinic');
+        $staff->update(['role' => StaffRole::HospitalAdmin, 'hospital_id' => $hospital->id]);
         $this->assertNull(app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', [
             'email' => 'staff@medipath.test', 'password' => 'correct-password', 'portal' => 'platform',
         ])));
         $this->assertTrue($staff->is(app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', [
             'email' => 'staff@medipath.test', 'password' => 'correct-password', 'portal' => 'hospital',
+            'hospital_initials' => 'ap',
         ]))));
+    }
+
+    public function test_hospital_staff_must_enter_their_hospitals_initials(): void
+    {
+        $hospital = $this->createHospital('Korle Bu Teaching Hospital');
+        $staff = $this->createStaffUser(isActive: true);
+        $staff->update(['role' => StaffRole::HospitalAdmin, 'hospital_id' => $hospital->id]);
+
+        foreach (['', 'AP', 'KBH'] as $initials) {
+            $this->assertNull(app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', [
+                'email' => $staff->email, 'password' => 'correct-password', 'portal' => 'hospital',
+                'hospital_initials' => $initials,
+            ])));
+        }
+
+        $this->assertTrue($staff->is(app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', [
+            'email' => $staff->email, 'password' => 'correct-password', 'portal' => 'hospital',
+            'hospital_initials' => 'kbth',
+        ]))));
+    }
+
+    private function createHospital(string $name): Hospital
+    {
+        return Hospital::query()->create([
+            'id' => (string) Str::uuid(),
+            'slug' => Str::slug($name),
+            'name' => $name,
+            'is_active' => true,
+        ]);
     }
 
     private function createStaffUser(bool $isActive): StaffUser

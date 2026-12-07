@@ -28,6 +28,15 @@ class AuthenticateStaffUser
             return null;
         }
 
+        if (! $staffUser->isSuperAdmin()) {
+            $initials = Str::upper(trim((string) $request->input('hospital_initials')));
+            $hospital = $staffUser->hospital;
+
+            if (! $hospital?->is_active || ! hash_equals($hospital->initials(), $initials)) {
+                return null;
+            }
+        }
+
         return Hash::check((string) $request->input('password'), $staffUser->getAuthPassword())
             ? $staffUser
             : null;

@@ -55,13 +55,33 @@ defineProps<{
                 <InputError :message="errors.email" />
             </div>
 
+            <div v-if="portal === 'hospital'" class="grid gap-2">
+                <Label for="hospital_initials">Hospital initials</Label>
+                <Input
+                    id="hospital_initials"
+                    name="hospital_initials"
+                    type="text"
+                    required
+                    :tabindex="2"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    maxlength="12"
+                    placeholder="e.g. AP"
+                    class="uppercase"
+                />
+                <p class="text-sm text-muted-foreground">
+                    Enter the initials of your hospital, such as AP for Adabraka Polyclinic.
+                </p>
+                <InputError :message="errors.hospital_initials" />
+            </div>
+
             <div class="grid gap-2">
                 <Label for="password">Password</Label>
                 <PasswordInput
                     id="password"
                     name="password"
                     required
-                    :tabindex="2"
+                    :tabindex="portal === 'hospital' ? 3 : 2"
                     autocomplete="current-password"
                     placeholder="Password"
                 />
@@ -71,7 +91,7 @@ defineProps<{
             <Button
                 type="submit"
                 class="mt-4 w-full"
-                :tabindex="3"
+                :tabindex="portal === 'hospital' ? 4 : 3"
                 :disabled="processing"
                 data-test="login-button"
             >
