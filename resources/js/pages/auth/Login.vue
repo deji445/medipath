@@ -24,7 +24,7 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Log in" />
+    <Head :title="portal === 'platform' ? 'Platform admin login' : portal === 'hospital' ? 'Hospital staff login' : 'Log in'" />
 
     <div
         v-if="status"
