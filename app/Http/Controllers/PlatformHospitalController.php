@@ -52,6 +52,7 @@ class PlatformHospitalController extends Controller
             'counts' => ['hospitals' => 0, 'active' => 0, 'accepting' => 0, 'staff' => 0],
             'actor' => ['name' => $actor->name],
             'detail' => true,
+            'staffAccessNotice' => $request->query('workspace') === 'staff',
             'needsInitialAdmin' => ! $hospital->staffUsers()->where('role', StaffRole::HospitalAdmin->value)->where('is_active', true)->exists(),
         ]);
     }

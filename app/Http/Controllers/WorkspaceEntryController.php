@@ -32,8 +32,15 @@ class WorkspaceEntryController extends Controller
             return to_route('hospital.login');
         }
 
+        if ($staff->isSuperAdmin()) {
+            return to_route('platform.hospitals.show', [
+                'hospital' => $hospital,
+                'workspace' => 'staff',
+            ]);
+        }
+
         abort_unless($staff->is_active
-            && ! $staff->isSuperAdmin() && $staff->hospital_id === $hospital->getKey(), 403);
+            && $staff->hospital_id === $hospital->getKey(), 403);
 
         return to_route('dashboard');
     }

@@ -43,6 +43,7 @@ const props = defineProps<{
     };
     actor: { name: string };
     detail?: boolean;
+    staffAccessNotice?: boolean;
     needsInitialAdmin?: boolean;
 }>();
 
@@ -221,6 +222,11 @@ function capabilityLabel(value: Hospital['capability']): string {
                     }}
                 </Button>
             </header>
+
+            <section v-if="detail && selected && staffAccessNotice" class="mt-7 rounded-xl border border-sky-200 bg-sky-50 p-5 text-sm leading-6 text-slate-800" role="status">
+                <h2 class="font-semibold text-slate-950">Hospital staff use a separate sign-in</h2>
+                <p class="mt-1">You are signed in as a MediPath platform admin. {{ needsInitialAdmin ? 'Create this hospital’s first demo administrator below.' : 'Use a hospital staff account.' }} Then open <span class="font-semibold">{{ `/hospitals/${selected.slug}` }}</span> in a private window and sign in there. The hospital workspace shows only this hospital’s submissions.</p>
+            </section>
 
             <section
                 v-if="!detail"

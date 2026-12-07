@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, Head, Link } from '@inertiajs/vue3';
 import { Building2, ClipboardCheck, ShieldCheck } from '@lucide/vue';
+import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
@@ -23,8 +24,8 @@ defineProps<{
         <div class="mx-auto max-w-2xl">
             <Link
                 href="/"
-                class="text-sm font-semibold text-teal-800 underline underline-offset-4"
-                >MediPath</Link
+                class="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4"
+                ><AppLogoIcon class="size-7" /> MediPath AI</Link
             >
             <section
                 class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"

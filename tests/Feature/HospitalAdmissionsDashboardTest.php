@@ -77,6 +77,20 @@ class HospitalAdmissionsDashboardTest extends TestCase
         $this->get('/hospitals/hospital-b')->assertForbidden();
     }
 
+    public function test_super_admin_is_guided_to_hospital_setup_instead_of_a_forbidden_page(): void
+    {
+        $admin = $this->staff('00000000-0000-4000-8000-000000000001');
+        $admin->role = StaffRole::SuperAdmin;
+        $admin->hospital_id = null;
+
+        $this->actingAs($admin)
+            ->get('/hospitals/hospital-a')
+            ->assertRedirect(route('platform.hospitals.show', [
+                'hospital' => '00000000-0000-4000-8000-000000000001',
+                'workspace' => 'staff',
+            ]));
+    }
+
     public function test_staff_cannot_update_another_hospitals_submission(): void
     {
         $this->submission('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000002', 'MEDIUM', 'RECEIVED', 'Other Patient');

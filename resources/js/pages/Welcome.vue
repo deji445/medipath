@@ -837,7 +837,7 @@ onBeforeUnmount(() => {
                     class="flex items-center gap-3 rounded-md text-lg font-semibold text-(--home-ink) outline-none focus-visible:ring-3 focus-visible:ring-[#197f6d]/30"
                 >
                     <AppLogoIcon class="size-10 text-(--home-accent)" />
-                    <span class="max-[374px]:sr-only">MediPath</span>
+                    <span class="max-[374px]:sr-only">MediPath AI</span>
                 </Link>
 
                 <div class="ml-auto flex items-center gap-2 sm:gap-4">

@@ -121,7 +121,8 @@ The palette combines a trustworthy Care Green with fresh supporting green, botan
 
 ### Primary
 
-- **Care Green:** The primary action color for patient-flow buttons, links, active tabs, focused controls, and the MediPath mark.
+- **Care Green:** The primary action color for patient-flow buttons, links, active tabs, and focused controls.
+- **MediPath AI mark:** Use the supplied blue heartbeat-heart and turquoise location pin with the MediPath AI wordmark. Keep the mark's own colours on patient, hospital, and platform surfaces; do not recolour it to match a tenant.
 - **Deep Care Green:** The hover and pressed treatment for Care Green controls.
 - **Soft Care Green:** A low-emphasis tint for route surfaces, selected states, and focus-adjacent backgrounds.
 - **Supporting Green:** A secondary brand color for guidance, progress markers, and reassuring details.
