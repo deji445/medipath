@@ -52,21 +52,21 @@
                 opacity: 1; transition: opacity 280ms ease;
             }
             html.brand-splash-leaving .brand-splash { opacity: 0; pointer-events: none; }
-            .brand-splash__logo { display: block; width: min(88vw, 760px); height: auto;
-                animation: brand-reveal 750ms cubic-bezier(.16, 1, .3, 1) both; }
-            .brand-splash__line { width: min(44vw, 220px); height: 3px; margin: -1.5rem auto 0;
-                border-radius: 3px; background: #05dfae; transform-origin: left;
-                animation: brand-line 850ms 300ms cubic-bezier(.16, 1, .3, 1) both; }
-            .brand-splash__skip { position: absolute; top: 1.5rem; right: 1.5rem;
-                border: 1px solid #8db5ca; border-radius: 6px; padding: .5rem .85rem;
-                background: transparent; color: white; font: inherit; cursor: pointer; }
-            .brand-splash__skip:focus-visible { outline: 3px solid #05dfae; outline-offset: 3px; }
-            @keyframes brand-reveal { from { opacity: 0; clip-path: inset(0 100% 0 0); }
-                to { opacity: 1; clip-path: inset(0 0 0 0); } }
-            @keyframes brand-line { from { transform: scaleX(0); opacity: .4; }
-                to { transform: scaleX(1); opacity: 1; } }
+            .brand-splash__art { position: relative; width: min(88vw, 760px); }
+            .brand-splash__logo { display: block; width: 100%; height: auto; }
+            .brand-splash__pulse { position: absolute; inset: 0; width: 100%; height: 100%;
+                overflow: visible; pointer-events: none; }
+            .brand-splash__pulse path { stroke-dasharray: 400; stroke-dashoffset: 400;
+                filter: drop-shadow(0 0 5px #7cecff);
+                animation: brand-heartbeat 900ms ease-in-out 2; }
+            @keyframes brand-heartbeat {
+                0% { stroke-dashoffset: 400; opacity: 0; }
+                13% { opacity: 1; }
+                52% { stroke-dashoffset: 0; opacity: 1; }
+                78%, 100% { stroke-dashoffset: 0; opacity: 0; }
+            }
             @media (prefers-reduced-motion: reduce) {
-                .brand-splash__logo, .brand-splash__line { animation: none; }
+                .brand-splash__pulse path { animation: none; }
                 html.brand-splash-pending .brand-splash { transition: none; }
             }
         </style>
@@ -80,17 +80,18 @@
     </head>
     <body class="font-sans antialiased">
         <div class="brand-splash" aria-label="MediPath AI opening screen">
-            <button class="brand-splash__skip" type="button" onclick="window.dismissMediPathIntro?.()">Skip intro</button>
-            <div>
+            <div class="brand-splash__art">
                 <img class="brand-splash__logo" src="/medipath-logo.jpg" alt="MediPath AI. Right Care. Faster." width="1080" height="553">
-                <div class="brand-splash__line" aria-hidden="true"></div>
+                <svg class="brand-splash__pulse" viewBox="0 0 1080 553" aria-hidden="true" focusable="false">
+                    <path d="M140 237h41l20-37 20 69 32-81 17 49h68" pathLength="400" fill="none" stroke="#8bedff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
             </div>
         </div>
         <x-inertia::app />
         <script>
             (function () {
                 let closing = false;
-                window.dismissMediPathIntro = function () {
+                function dismiss() {
                     if (closing) return;
                     closing = true;
                     document.documentElement.classList.add('brand-splash-leaving');
@@ -98,9 +99,9 @@
                     setTimeout(function () {
                         document.documentElement.classList.remove('brand-splash-pending', 'brand-splash-leaving');
                     }, 280);
-                };
+                }
                 if (document.documentElement.classList.contains('brand-splash-pending')) {
-                    setTimeout(window.dismissMediPathIntro, 1450);
+                    setTimeout(dismiss, 1900);
                 }
             })();
         </script>
