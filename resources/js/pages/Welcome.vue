@@ -10,7 +10,6 @@ import {
     Bot,
     CheckCircle2,
     Headphones,
-    MessageCircle,
     MapPin,
     Mic,
     MicOff,
@@ -1050,24 +1049,14 @@ onBeforeUnmount(() => {
                             </p>
                         </Form>
 
-                        <div
-                            class="mt-4 flex flex-wrap items-center justify-between gap-x-4 border-t border-(--home-line) pt-3"
-                        >
-                            <a
-                                href="#consult"
-                                class="inline-flex min-h-11 items-center gap-2 rounded-md px-1 text-base font-semibold text-(--home-ink) underline decoration-[#9abbb0] underline-offset-8 transition-colors outline-none hover:text-(--home-accent) hover:decoration-[#197f6d] focus-visible:ring-3 focus-visible:ring-[#197f6d]/30"
-                            >
-                                Ask the AI consultant
-                                <MessageCircle
-                                    class="size-4"
-                                    aria-hidden="true"
-                                />
-                            </a>
+                        <div class="mt-4 border-t border-(--home-line) pt-4">
                             <Link
                                 href="/intake/submission/track"
-                                class="inline-flex min-h-11 items-center text-sm font-semibold text-(--home-accent) underline-offset-4 hover:underline"
-                                >Track an intake</Link
+                                class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-(--home-line) bg-(--home-surface) px-4 text-sm font-semibold text-(--home-ink) transition-colors outline-none hover:border-(--home-accent) hover:bg-(--home-soft) focus-visible:ring-3 focus-visible:ring-[#197f6d]/30 sm:w-auto"
                             >
+                                Track an intake
+                                <ArrowRight class="size-4" aria-hidden="true" />
+                            </Link>
                         </div>
                     </section>
                 </div>

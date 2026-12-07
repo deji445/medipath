@@ -42,7 +42,16 @@ defineProps<Props>();
     <DropdownMenuItem :as-child="true">
         <Link
             class="block w-full cursor-pointer"
-            :href="logout()"
+            :href="
+                logout({
+                    query: {
+                        portal:
+                            user.role === 'SUPER_ADMIN'
+                                ? 'platform'
+                                : 'hospital',
+                    },
+                })
+            "
             @click="handleLogout"
             as="button"
             data-test="logout-button"

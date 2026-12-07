@@ -153,6 +153,29 @@ class StaffAuthenticationTest extends TestCase
         $this->get('/hospital/settings')->assertRedirect('/hospital/login');
     }
 
+    public function test_super_admin_logout_returns_to_platform_login(): void
+    {
+        $staff = $this->createStaffUser(isActive: true);
+
+        $this->actingAs($staff)
+            ->post('/logout?portal=platform')
+            ->assertRedirect('/platform/login');
+
+        $this->assertGuest();
+    }
+
+    public function test_hospital_staff_logout_returns_to_hospital_login(): void
+    {
+        $staff = $this->createStaffUser(isActive: true);
+        $staff->update(['role' => StaffRole::HospitalAdmin, 'hospital_id' => (string) Str::uuid()]);
+
+        $this->actingAs($staff)
+            ->post('/logout?portal=hospital')
+            ->assertRedirect('/hospital/login');
+
+        $this->assertGuest();
+    }
+
     public function test_super_admin_cannot_sign_in_through_hospital_portal(): void
     {
         $this->createStaffUser(isActive: true);
