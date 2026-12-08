@@ -60,9 +60,14 @@ class StaffAuthenticationTest extends TestCase
         $authenticated = app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', [
             'email' => 'STAFF@MEDIPATH.TEST',
             'password' => 'correct-password',
+            'portal' => 'platform',
         ]));
 
         $this->assertTrue($staffUser->is($authenticated));
+        $this->assertNull(app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', [
+            'email' => 'staff@medipath.test',
+            'password' => 'correct-password',
+        ])));
     }
 
     public function test_inactive_staff_cannot_authenticate(): void
@@ -72,6 +77,7 @@ class StaffAuthenticationTest extends TestCase
         $authenticated = app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', [
             'email' => 'staff@medipath.test',
             'password' => 'correct-password',
+            'portal' => 'platform',
         ]));
 
         $this->assertNull($authenticated);
@@ -84,6 +90,7 @@ class StaffAuthenticationTest extends TestCase
         $authenticated = app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', [
             'email' => 'staff@medipath.test',
             'password' => 'incorrect-password',
+            'portal' => 'platform',
         ]));
 
         $this->assertNull($authenticated);
@@ -155,6 +162,7 @@ class StaffAuthenticationTest extends TestCase
 
     public function test_portals_have_separate_login_pages(): void
     {
+        $this->get('/login')->assertRedirect('/hospital/login');
         $hospital = $this->createHospital('Adabraka Polyclinic');
         $this->get('/hospital/login')->assertOk()->assertInertia(fn ($page) => $page
             ->component('auth/Login')->where('portal', 'hospital')

@@ -211,6 +211,11 @@ function capabilityLabel(value: Hospital['capability']): string {
                         {{ detail ? 'Hospital settings and operating status' : `Manage hospital tenants and access · ${actor.name}` }}
                     </p>
                 </div>
+                <Link
+                    v-if="detail && selected"
+                    :href="`/platform/hospitals/${selected.id}/staff`"
+                    class="inline-flex h-10 w-fit items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                ><Users class="size-4" aria-hidden="true" /> Manage staff</Link>
                 <Button
                     v-if="!detail"
                     class="w-full bg-teal-700 text-white hover:bg-teal-800 sm:w-auto"

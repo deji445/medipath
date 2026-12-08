@@ -13,6 +13,10 @@ class AuthenticateStaffUser
 {
     public function __invoke(Request $request): ?StaffUser
     {
+        if (! in_array($request->input('portal'), ['platform', 'hospital'], true)) {
+            return null;
+        }
+
         $email = Str::lower(trim((string) $request->input('email')));
 
         if ($request->input('portal') === 'hospital' && config('medipath.demo_staff.enabled')

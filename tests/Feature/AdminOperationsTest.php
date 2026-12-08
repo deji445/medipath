@@ -292,6 +292,50 @@ class AdminOperationsTest extends TestCase
                 ->where('hospitals.0.id', $hospital->id));
     }
 
+    public function test_platform_admin_can_manage_only_real_staff_in_selected_hospital(): void
+    {
+        $hospital = $this->hospital('alpha');
+        $otherHospital = $this->hospital('beta');
+        $actor = $this->superAdmin();
+        $hospitalAdmin = $this->staff($hospital, StaffRole::HospitalAdmin, 'admin@alpha.test');
+        $outsider = $this->staff($otherHospital, StaffRole::Doctor, 'doctor@beta.test');
+        $hospitalStaff = $this->staff($hospital, StaffRole::Doctor, 'doctor@alpha.test');
+
+        $this->actingAs($hospitalStaff)->get(route('platform.hospitals.staff.index', $hospital))->assertForbidden();
+        $this->actingAs($hospitalStaff)->post(route('platform.hospitals.staff.store', $hospital), [])->assertForbidden();
+        $this->actingAs($hospitalStaff)->delete(route('platform.hospitals.staff.destroy', [$hospital, $hospitalAdmin]))->assertForbidden();
+        $this->actingAs($actor)->get(route('platform.hospitals.staff.index', $hospital))
+            ->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->component('platform/HospitalStaff')
+                ->where('hospital.id', $hospital->id)
+                ->has('staff', 2));
+
+        $this->actingAs($actor)->post(route('platform.hospitals.staff.store', $hospital), [
+            'first_name' => 'Ama', 'last_name' => 'Owusu', 'email' => ' AMA@ALPHA.TEST ',
+            'role' => 'TRIAGE', 'password' => 'SecureDemo123', 'password_confirmation' => 'SecureDemo123',
+        ])->assertRedirect();
+        $member = StaffUser::query()->where('email', 'ama@alpha.test')->firstOrFail();
+        $this->assertSame($hospital->id, $member->hospital_id);
+        $this->assertTrue(Hash::check('SecureDemo123', $member->password_hash));
+
+        $this->actingAs($actor)->patch(route('platform.hospitals.staff.update', [$hospital, $member]), [
+            'first_name' => 'Ama', 'last_name' => 'Mensah', 'email' => 'ama@alpha.test',
+            'role' => 'DOCTOR', 'is_active' => true,
+        ])->assertRedirect();
+        $this->assertDatabaseHas('staff_users', ['id' => $member->id, 'last_name' => 'Mensah', 'role' => 'DOCTOR']);
+
+        $this->actingAs($actor)->patch(route('platform.hospitals.staff.update', [$hospital, $outsider]), [
+            'first_name' => 'Changed', 'last_name' => 'Name', 'email' => $outsider->email,
+            'role' => 'TRIAGE', 'is_active' => true,
+        ])->assertNotFound();
+        $this->actingAs($actor)->delete(route('platform.hospitals.staff.destroy', [$hospital, $outsider]))->assertNotFound();
+        $this->actingAs($actor)->delete(route('platform.hospitals.staff.destroy', [$hospital, $hospitalAdmin]))
+            ->assertSessionHasErrors('role');
+        $this->actingAs($actor)->delete(route('platform.hospitals.staff.destroy', [$hospital, $member]))->assertRedirect();
+        $this->assertDatabaseMissing('staff_users', ['id' => $member->id]);
+        $this->assertDatabaseHas('audit_events', ['action' => 'platform.staff.deleted', 'entity_id' => $member->id]);
+    }
+
     public function test_super_admin_dashboard_link_redirects_to_the_platform_workspace(): void
     {
         $this->actingAs($this->superAdmin())

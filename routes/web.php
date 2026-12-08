@@ -9,6 +9,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HospitalDashboardController;
 use App\Http\Controllers\HospitalSettingsController;
 use App\Http\Controllers\HospitalStaffController;
+use App\Http\Controllers\PlatformHospitalStaffController;
 use App\Http\Controllers\HospitalSubmissionStatusController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MediContextController;
@@ -124,6 +125,10 @@ Route::middleware(['auth', 'verified'])->prefix('platform')->name('platform.')->
     Route::post('hospitals', [PlatformHospitalController::class, 'store'])->name('hospitals.store');
     Route::get('hospitals/{hospital}', [PlatformHospitalController::class, 'show'])
         ->name('hospitals.show');
+    Route::get('hospitals/{hospital}/staff', [PlatformHospitalStaffController::class, 'index'])->name('hospitals.staff.index');
+    Route::post('hospitals/{hospital}/staff', [PlatformHospitalStaffController::class, 'store'])->name('hospitals.staff.store');
+    Route::patch('hospitals/{hospital}/staff/{staffUser}', [PlatformHospitalStaffController::class, 'update'])->name('hospitals.staff.update');
+    Route::delete('hospitals/{hospital}/staff/{staffUser}', [PlatformHospitalStaffController::class, 'destroy'])->name('hospitals.staff.destroy');
     Route::post('hospitals/{hospital}/initial-admin', [PlatformHospitalController::class, 'storeInitialAdmin'])
         ->name('hospitals.initial-admin.store');
     Route::patch('hospitals/{hospital}', [PlatformHospitalController::class, 'update'])
