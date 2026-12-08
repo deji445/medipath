@@ -97,6 +97,10 @@ class HospitalDashboardController extends Controller
             'status' => $submission->status->value,
             'receivedAt' => $submission->received_at?->toIso8601String(),
             'acknowledgedAt' => $submission->acknowledged_at?->toIso8601String(),
+            'closedAt' => $submission->closed_at?->toIso8601String(),
+            'totalOpenSeconds' => $submission->received_at && $submission->closed_at
+                ? max(0, (int) $submission->received_at->diffInSeconds($submission->closed_at))
+                : null,
             'mainConcern' => $snapshot['main_concern'] ?? $snapshot['main_complaint'] ?? 'No concern recorded',
             'symptomSummary' => $snapshot['symptom_summary'] ?? 'No summary available.',
             'redFlags' => array_values((array) ($snapshot['red_flags'] ?? [])),

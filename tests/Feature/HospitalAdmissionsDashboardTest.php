@@ -161,6 +161,31 @@ class HospitalAdmissionsDashboardTest extends TestCase
         $this->assertDatabaseHas('hospital_submissions', ['id' => $id, 'status' => 'ACKNOWLEDGED']);
     }
 
+    public function test_closed_case_keeps_its_total_open_time_in_the_closed_view(): void
+    {
+        $id = '10000000-0000-4000-8000-000000000007';
+        $hospital = '00000000-0000-4000-8000-000000000001';
+        $this->submission($id, $hospital, 'LOW', 'RECEIVED', 'Kojo Asare');
+        DB::table('hospital_submissions')->where('id', $id)->update([
+            'received_at' => now()->subMinutes(90),
+            'status' => 'IN_TRIAGE',
+        ]);
+
+        $this->actingAs($this->staff($hospital))
+            ->patch(route('dashboard.submissions.status', $id), ['status' => 'CLOSED'])
+            ->assertRedirect();
+
+        $this->assertNotNull(DB::table('hospital_submissions')->where('id', $id)->value('closed_at'));
+
+        $this->get(route('dashboard', ['status' => 'CLOSED']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('submissions.data.0.status', 'CLOSED')
+                ->where('submissions.data.0.totalOpenSeconds', 5400)
+                ->has('submissions.data.0.closedAt')
+            );
+    }
+
     private function hospital(string $id, string $slug): void
     {
         DB::table('hospitals')->insert([

@@ -10,6 +10,8 @@ import {
 } from '@lucide/vue';
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
+import BodyLocationFigure from '@/components/dashboard/BodyLocationFigure.vue';
+import { externalInjuryLocation } from '@/lib/external-injury-location';
 
 export type Admission = {
     id: string;
@@ -26,6 +28,8 @@ export type Admission = {
     status: 'RECEIVED' | 'ACKNOWLEDGED' | 'IN_TRIAGE' | 'CLOSED';
     receivedAt: string;
     acknowledgedAt: string | null;
+    closedAt: string | null;
+    totalOpenSeconds: number | null;
     mainConcern: string;
     symptomSummary: string;
     redFlags: unknown[];
@@ -48,6 +52,7 @@ export type Admission = {
 
 const props = defineProps<{ admission: Admission; processing?: boolean }>();
 defineEmits<{ action: [status: 'ACKNOWLEDGED' | 'IN_TRIAGE' | 'CLOSED'] }>();
+const injuryLocation = computed(() => externalInjuryLocation(props.admission.mainConcern));
 
 const nextAction = computed(() => {
     if (props.admission.status === 'RECEIVED')
@@ -94,6 +99,16 @@ function dateTime(value: string | null): string {
         hour: '2-digit',
         minute: '2-digit',
     }).format(new Date(value));
+}
+
+function duration(seconds: number): string {
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+    if (days) return `${days}d ${hours % 24}h`;
+    if (hours) return `${hours}h ${minutes % 60}m`;
+    if (minutes) return `${minutes}m`;
+    return `${seconds}s`;
 }
 
 function itemText(item: unknown): string {
@@ -172,7 +187,9 @@ function vitalEntries(value: unknown): Array<[string, string]> {
             </div>
         </header>
 
-        <div class="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">
+        <div class="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+            <div class="grid gap-4" :class="injuryLocation ? 'grid-cols-[minmax(0,1fr)_118px]' : ''">
+            <div class="min-w-0 space-y-6">
             <section>
                 <h3 class="text-xs font-semibold tracking-wide text-slate-600 uppercase">Patient summary</h3>
                 <p class="mt-2 text-sm leading-6 text-slate-700">
@@ -357,6 +374,16 @@ function vitalEntries(value: unknown): Array<[string, string]> {
             </section>
 
             <section class="border-t border-slate-200 pt-4">
+                <h3 class="text-xs font-semibold tracking-wide text-slate-600 uppercase">Case timeline</h3>
+                <dl class="mt-3 grid gap-2 text-xs text-slate-700">
+                    <div class="flex justify-between gap-3"><dt>Received</dt><dd>{{ dateTime(admission.receivedAt) }}</dd></div>
+                    <div v-if="admission.acknowledgedAt" class="flex justify-between gap-3"><dt>Acknowledged</dt><dd>{{ dateTime(admission.acknowledgedAt) }}</dd></div>
+                    <div v-if="admission.closedAt" class="flex justify-between gap-3"><dt>Closed</dt><dd>{{ dateTime(admission.closedAt) }}</dd></div>
+                    <div v-if="admission.totalOpenSeconds !== null" class="flex justify-between gap-3 border-t border-slate-200 pt-2 font-semibold text-slate-900"><dt>Total time open</dt><dd>{{ duration(admission.totalOpenSeconds) }}</dd></div>
+                </dl>
+            </section>
+
+            <section class="border-t border-slate-200 pt-4">
                 <div class="flex items-start gap-3">
                     <ShieldCheck
                         class="mt-0.5 size-4 shrink-0 text-teal-700"
@@ -372,6 +399,14 @@ function vitalEntries(value: unknown): Array<[string, string]> {
                     </div>
                 </div>
             </section>
+            </div>
+            <BodyLocationFigure
+                v-if="injuryLocation"
+                :concern="admission.mainConcern"
+                :sex-at-birth="admission.patient.sexAtBirth"
+                class="self-start"
+            />
+            </div>
         </div>
 
     </article>

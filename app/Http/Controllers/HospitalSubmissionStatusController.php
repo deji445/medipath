@@ -57,7 +57,7 @@ class HospitalSubmissionStatusController extends Controller
         $message = match ($nextStatus) {
             SubmissionStatus::Acknowledged => 'Case acknowledged.',
             SubmissionStatus::InTriage => 'Triage started.',
-            SubmissionStatus::Closed => 'Case closed and removed from the active queue.',
+            SubmissionStatus::Closed => 'Case closed. Its total open time is saved in the Closed cases view.',
         };
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
