@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage, usePoll } from '@inertiajs/vue3';
 import {
-    AlertTriangle,
     ChevronRight,
-    Clock3,
     Inbox,
     RotateCcw,
     Search,
-    SlidersHorizontal,
 } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
@@ -259,48 +256,19 @@ function timeAgo(value: string): string {
         <main class="mx-auto max-w-[1600px] px-5 py-5 sm:px-8 sm:py-7">
             <section
                 aria-label="Live queue counts"
-                class="grid border border-slate-200 bg-white sm:grid-cols-3"
+                class="grid overflow-hidden rounded-2xl bg-[#173e35] text-white shadow-[0_12px_28px_-18px_rgba(19,57,49,0.65)] sm:grid-cols-3"
             >
-                <div
-                    class="flex items-center justify-between border-b border-slate-200 px-5 py-4 sm:border-r sm:border-b-0"
-                >
-                    <div>
-                        <p class="text-sm text-slate-500">High priority</p>
-                        <p
-                            class="mt-1 text-2xl font-semibold text-red-700 tabular-nums"
-                        >
-                            {{ counts.highPriority }}
-                        </p>
-                    </div>
-                    <AlertTriangle
-                        class="size-5 text-red-600"
-                        aria-hidden="true"
-                    />
+                <div class="flex flex-col gap-2 border-b border-white/15 px-6 py-5 sm:border-r sm:border-b-0">
+                    <span class="text-sm font-medium text-[#ffb4b8]">High priority</span>
+                    <strong class="text-3xl font-semibold tracking-tight tabular-nums">{{ counts.highPriority }}</strong>
                 </div>
-                <div
-                    class="flex items-center justify-between border-b border-slate-200 px-5 py-4 sm:border-r sm:border-b-0"
-                >
-                    <div>
-                        <p class="text-sm text-slate-500">Waiting</p>
-                        <p class="mt-1 text-2xl font-semibold tabular-nums">
-                            {{ counts.waiting }}
-                        </p>
-                    </div>
-                    <Clock3 class="size-5 text-amber-600" aria-hidden="true" />
+                <div class="flex flex-col gap-2 border-b border-white/15 px-6 py-5 sm:border-r sm:border-b-0">
+                    <span class="text-sm font-medium text-[#cbe5da]">Waiting</span>
+                    <strong class="text-3xl font-semibold tracking-tight tabular-nums">{{ counts.waiting }}</strong>
                 </div>
-                <div class="flex items-center justify-between px-5 py-4">
-                    <div>
-                        <p class="text-sm text-slate-500">In triage</p>
-                        <p
-                            class="mt-1 text-2xl font-semibold text-teal-800 tabular-nums"
-                        >
-                            {{ counts.inTriage }}
-                        </p>
-                    </div>
-                    <SlidersHorizontal
-                        class="size-5 text-teal-700"
-                        aria-hidden="true"
-                    />
+                <div class="flex flex-col gap-2 px-6 py-5">
+                    <span class="text-sm font-medium text-[#cbe5da]">In triage</span>
+                    <strong class="text-3xl font-semibold tracking-tight tabular-nums">{{ counts.inTriage }}</strong>
                 </div>
             </section>
 
