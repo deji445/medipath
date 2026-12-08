@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { externalInjuryLocation } from '../../resources/js/lib/external-injury-location.ts';
+import { externalInjuryDetail, externalInjuryLocation } from '../../resources/js/lib/external-injury-location.ts';
 
 test('marks a clearly reported limb injury without inventing a side', () => {
     const result = externalInjuryLocation('my leg is broken');
@@ -27,4 +27,24 @@ test('does not present an injury marker for internal pain or multiple uncertain 
     assert.equal(externalInjuryLocation('my stomach hurts'), null);
     assert.equal(externalInjuryLocation('chest pain'), null);
     assert.equal(externalInjuryLocation('my arm and leg were cut'), null);
+});
+
+test('uses close-up references only for a single reported external area', () => {
+    assert.equal(externalInjuryDetail('my leg hurts')?.area, 'Leg');
+    assert.equal(externalInjuryDetail('my leg hurts')?.points.length, 0);
+    assert.equal(externalInjuryDetail('my calf hurts')?.part, 'Calf');
+    assert.equal(externalInjuryDetail('my calf hurts')?.points.length, 1);
+    assert.equal(externalInjuryDetail('my left elbow is cut')?.part, 'Elbow');
+    assert.equal(externalInjuryDetail('my stomach hurts'), null);
+    assert.equal(externalInjuryDetail('my arm and leg were cut'), null);
+});
+
+test('face close-up respects the patient-reported side', () => {
+    const left = externalInjuryDetail('my left eye is bleeding');
+    const right = externalInjuryDetail('my right eye is bleeding');
+    const both = externalInjuryDetail('my eyes are bleeding');
+    assert.equal(left?.area, 'Face');
+    assert.equal(left?.points.length, 1);
+    assert.ok(left.points[0].x > right.points[0].x);
+    assert.equal(both?.points.length, 2);
 });

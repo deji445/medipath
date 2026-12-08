@@ -123,7 +123,8 @@ watch(() => page.url, revealCurrentStage);
         </header>
 
         <main
-            class="mx-auto grid max-w-7xl items-start xl:grid-cols-[17.5rem_minmax(0,1fr)]"
+            class="mx-auto grid max-w-7xl items-start"
+            :class="showJourney ? 'xl:grid-cols-[17.5rem_minmax(0,1fr)]' : 'xl:grid-cols-1'"
         >
             <aside
                 v-if="showJourney"
@@ -226,7 +227,7 @@ watch(() => page.url, revealCurrentStage);
             </div>
         </main>
 
-        <footer class="border-t border-slate-200 bg-slate-50 xl:pl-[17.5rem]">
+        <footer class="border-t border-slate-200 bg-slate-50" :class="showJourney ? 'xl:pl-[17.5rem]' : ''">
             <div
                 class="mx-auto flex max-w-5xl flex-col gap-1 px-4 py-5 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6"
             >

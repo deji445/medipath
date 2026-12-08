@@ -11,6 +11,7 @@ import {
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
 import BodyLocationFigure from '@/components/dashboard/BodyLocationFigure.vue';
+import BodyLocationDetail from '@/components/dashboard/BodyLocationDetail.vue';
 import { externalInjuryLocation } from '@/lib/external-injury-location';
 
 export type Admission = {
@@ -205,6 +206,8 @@ function vitalEntries(value: unknown): Array<[string, string]> {
                 class="self-start"
             />
             </div>
+
+            <BodyLocationDetail v-if="injuryLocation" :concern="admission.mainConcern" />
 
             <section
                 v-if="admission.redFlags.length"

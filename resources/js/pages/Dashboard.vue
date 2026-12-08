@@ -7,6 +7,7 @@ import {
     Search,
 } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useMediaQuery } from '@vueuse/core';
 import { toast } from 'vue-sonner';
 import CaseSummaryPanel, {
     type Admission,
@@ -62,6 +63,7 @@ usePoll(15000, { only: ['counts', 'submissions'] });
 const severity = ref(props.filters.severity);
 const status = ref(props.filters.status);
 const selectedId = ref<string | null>(props.submissions.data[0]?.id ?? null);
+const hasDesktopCasePanel = useMediaQuery('(min-width: 80rem)');
 const mobilePanelOpen = ref(false);
 const closeDialogOpen = ref(false);
 const processing = ref(false);
@@ -90,6 +92,10 @@ watch(
             selectedId.value = admissions[0]?.id ?? null;
     },
 );
+
+watch(hasDesktopCasePanel, (desktop) => {
+    if (desktop) mobilePanelOpen.value = false;
+});
 
 onMounted(() => {
     removeStartListener = router.on('start', () => {
@@ -137,7 +143,7 @@ function resetFilters(): void {
 
 function selectAdmission(admission: Admission): void {
     selectedId.value = admission.id;
-    mobilePanelOpen.value = true;
+    mobilePanelOpen.value = !hasDesktopCasePanel.value;
 }
 
 function requestAction(

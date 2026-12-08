@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head, Link, usePage } from '@inertiajs/vue3';
+import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
 import { gsap } from 'gsap';
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
 import { MorphSVGPlugin } from 'gsap/MorphSVGPlugin';
@@ -33,6 +33,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/InputError.vue';
 import { Spinner } from '@/components/ui/spinner';
+import { Toaster } from '@/components/ui/sonner';
 import { toast } from 'vue-sonner';
 import {
     computed,
@@ -113,6 +114,20 @@ const isListening = ref(false);
 const speechInputStatus = ref('');
 const speakingMessageIndex = ref<number | null>(null);
 const emergencyPhone = ref(props.emergencyContact.phone);
+function showEmergencyPrompt(): void {
+    toast.warning(`Call ${emergencyPhone.value} now`, {
+        description: 'If someone is in immediate danger, call emergency services before using MediPath.',
+        duration: Infinity,
+        action: {
+            label: `Call ${emergencyPhone.value}`,
+            onClick: () => { window.location.href = `tel:${emergencyPhone.value}`; },
+        },
+        cancel: {
+            label: 'Find care',
+            onClick: () => router.visit('/emergency'),
+        },
+    });
+}
 const isTwiLocale = computed(() => page.props.localization.current === 'tw');
 const speechInputSupported = computed(
     () => browserSpeechInputSupported.value && !isTwiLocale.value,
@@ -824,6 +839,7 @@ onBeforeUnmount(() => {
         ref="pageRoot"
         class="home-page min-h-screen bg-(--home-canvas) text-(--home-ink)"
     >
+        <Toaster position="top-center" />
         <header
             class="relative z-30 border-b border-(--home-line) bg-(--home-header) backdrop-blur-sm"
         >
@@ -862,15 +878,16 @@ onBeforeUnmount(() => {
                         />
                         <Moon v-else class="size-5" aria-hidden="true" />
                     </button>
-                    <Link
-                        href="/emergency"
+                    <button
+                        type="button"
                         class="home-emergency-alarm inline-flex size-11 items-center justify-center rounded-full border border-(--home-line) bg-(--home-surface) text-(--home-alert-text) transition-colors outline-none hover:bg-(--home-alert-surface) focus-visible:ring-3 focus-visible:ring-[#c53f52]/35"
                         aria-label="Emergency help"
                         title="Emergency help"
+                        @click="showEmergencyPrompt"
                     >
                         <Siren class="size-5" aria-hidden="true" />
                         <span class="sr-only">Emergency help</span>
-                    </Link>
+                    </button>
                 </div>
             </nav>
         </header>
@@ -1076,16 +1093,17 @@ onBeforeUnmount(() => {
                                 Ask a low-risk health question or request a
                                 callback. For emergencies, call 112.
                             </p>
-                            <Link
-                                href="/emergency"
+                            <button
+                                type="button"
                                 class="mt-3 inline-flex min-h-11 items-center gap-2.5 rounded-lg border border-(--home-line) bg-(--home-surface) px-3.5 text-sm font-semibold text-(--home-ink) transition-colors hover:border-(--home-alert-text) hover:bg-(--home-alert-surface)"
+                                @click="showEmergencyPrompt"
                                 ><Siren
                                     class="size-4 text-(--home-alert-text)"
                                     aria-hidden="true" />Emergency
                                 help<ArrowRight
                                     class="size-4"
                                     aria-hidden="true"
-                            /></Link>
+                            /></button>
                         </div>
 
                         <div
