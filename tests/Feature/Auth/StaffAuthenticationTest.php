@@ -313,15 +313,17 @@ class StaffAuthenticationTest extends TestCase
         ]);
         $hospital = $this->createHospital('Adabraka Polyclinic');
 
-        $this->post('/login', [
+        $this->withSession(['url.intended' => '/platform'])
+            ->post('/login', [
             'email' => 'demo@example.test',
             'password' => 'test-demo-password',
             'portal' => 'hospital',
             'hospital_id' => $hospital->id,
-        ])->assertRedirect();
+        ])->assertRedirect('/dashboard');
 
         $this->assertAuthenticated();
         $this->assertSame($hospital->id, auth()->user()->hospital_id);
+        $this->assertNull(session('url.intended'));
         $this->get('/platform')->assertForbidden();
     }
 
