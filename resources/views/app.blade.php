@@ -52,7 +52,7 @@
                 opacity: 1; transition: opacity 280ms ease;
             }
             html.brand-splash-leaving .brand-splash { opacity: 0; pointer-events: none; }
-            .brand-splash__art { display: flex; align-items: center; gap: clamp(14px, 3vw, 32px);
+            .brand-splash__art { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 32px);
                 width: min(88vw, 760px); }
             .brand-splash__mark { display: block; width: clamp(112px, 22vw, 190px); height: auto; flex: none; }
             .brand-splash__wordmark { display: grid; gap: 8px; min-width: 0; }
@@ -63,15 +63,24 @@
                 font-size: clamp(0.95rem, 2.3vw, 1.65rem); letter-spacing: 0.13em; white-space: nowrap; }
             .brand-splash__pulse { stroke-dasharray: 400; stroke-dashoffset: 400;
                 filter: drop-shadow(0 0 5px #7cecff);
-                animation: brand-heartbeat 950ms ease-in-out 3; }
-            @keyframes brand-heartbeat {
+                animation: brand-pulse 1500ms ease-in-out 2; }
+            .brand-splash__heart { transform-origin: 180px 130px;
+                animation: brand-heart-beat 1500ms ease-in-out 2; }
+            @keyframes brand-pulse {
                 0% { stroke-dashoffset: 400; opacity: 0; }
-                13% { opacity: 1; }
-                52% { stroke-dashoffset: 0; opacity: 1; }
-                78%, 100% { stroke-dashoffset: 0; opacity: 0; }
+                8% { opacity: 1; }
+                30% { stroke-dashoffset: 0; opacity: 1; }
+                55%, 100% { stroke-dashoffset: 0; opacity: 0; }
+            }
+            @keyframes brand-heart-beat {
+                0%, 62%, 100% { transform: scale(1); }
+                67% { transform: scale(1.055); }
+                72% { transform: scale(1); }
+                78% { transform: scale(1.025); }
+                84% { transform: scale(1); }
             }
             @media (prefers-reduced-motion: reduce) {
-                .brand-splash__pulse { animation: none; }
+                .brand-splash__pulse, .brand-splash__heart { animation: none; }
                 html.brand-splash-pending .brand-splash { transition: none; }
             }
             @media (max-width: 480px) {
@@ -93,7 +102,7 @@
         <div class="brand-splash" aria-label="MediPath opening screen">
             <div class="brand-splash__art">
                 <svg class="brand-splash__mark" viewBox="0 0 360 340" aria-hidden="true" focusable="false">
-                    <path d="M180 76C156 48 126 23 86 26 47 29 18 65 20 107c2 48 45 87 96 128M180 76c24-28 54-53 94-50 39 3 68 39 66 81-2 48-45 87-96 128" fill="none" stroke="#058ff3" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+                    <path class="brand-splash__heart" d="M180 76C156 48 126 23 86 26 47 29 18 65 20 107c2 48 45 87 96 128M180 76c24-28 54-53 94-50 39 3 68 39 66 81-2 48-45 87-96 128" fill="none" stroke="#058ff3" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
                     <path d="M89 145h41l19-35 22 67 25-77 16 45h61" fill="none" stroke="#00a9fb" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" />
                     <path class="brand-splash__pulse" d="M89 145h41l19-35 22 67 25-77 16 45h61" pathLength="400" fill="none" stroke="#8bedff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
                     <path d="M180 196c-31 0-52 23-52 52 0 28 52 83 52 83s52-55 52-83c0-29-21-52-52-52Z" fill="#05dfae" />
