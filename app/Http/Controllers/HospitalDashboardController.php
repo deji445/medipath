@@ -50,8 +50,8 @@ class HospitalDashboardController extends Controller
                     ['%'.mb_strtolower($search).'%'],
                 );
             })
-            ->orderByRaw("CASE severity WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END")
-            ->orderBy('received_at');
+            ->orderByDesc('received_at')
+            ->orderByDesc('id');
 
         $submissions = $queueQuery->paginate(12)->withQueryString()->through(
             fn (HospitalSubmission $submission): array => $this->submissionData($submission),

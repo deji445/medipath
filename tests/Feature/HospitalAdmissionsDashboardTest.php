@@ -90,6 +90,40 @@ class HospitalAdmissionsDashboardTest extends TestCase
         $this->get('/hospitals/hospital-b')->assertForbidden();
     }
 
+    public function test_queue_is_ordered_by_newest_receipt_across_severity_levels(): void
+    {
+        $older = '10000000-0000-4000-8000-000000000005';
+        $newer = '10000000-0000-4000-8000-000000000006';
+        $hospital = '00000000-0000-4000-8000-000000000001';
+        $this->submission($older, $hospital, 'HIGH', 'RECEIVED', 'Older Patient');
+        $this->submission($newer, $hospital, 'LOW', 'RECEIVED', 'Newer Patient');
+        DB::table('hospital_submissions')->where('id', $older)->update(['received_at' => now()->subDay()]);
+        DB::table('hospital_submissions')->where('id', $newer)->update(['received_at' => now()->subMinute()]);
+
+        $this->actingAs($this->staff($hospital))
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('submissions.data.0.patient.name', 'Newer Patient')
+                ->where('submissions.data.1.patient.name', 'Older Patient')
+            );
+    }
+
+    public function test_beds_preview_is_scoped_to_hospital_staff(): void
+    {
+        $this->get(route('hospital.beds'))->assertRedirect();
+
+        $this->actingAs($this->staff('00000000-0000-4000-8000-000000000001'))
+            ->get(route('hospital.beds'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('hospital/Beds'));
+
+        $admin = $this->staff('00000000-0000-4000-8000-000000000001');
+        $admin->role = StaffRole::SuperAdmin;
+        $admin->hospital_id = null;
+        $this->actingAs($admin)->get(route('hospital.beds'))->assertForbidden();
+    }
+
     public function test_super_admin_is_guided_to_hospital_setup_instead_of_a_forbidden_page(): void
     {
         $admin = $this->staff('00000000-0000-4000-8000-000000000001');

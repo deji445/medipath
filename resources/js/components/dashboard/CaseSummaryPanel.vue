@@ -4,7 +4,6 @@ import {
     AlertTriangle,
     CheckCircle2,
     Clock3,
-    HeartPulse,
     MapPin,
     ShieldCheck,
     UserRound,
@@ -52,9 +51,9 @@ defineEmits<{ action: [status: 'ACKNOWLEDGED' | 'IN_TRIAGE' | 'CLOSED'] }>();
 
 const nextAction = computed(() => {
     if (props.admission.status === 'RECEIVED')
-        return { label: 'Acknowledge case', status: 'ACKNOWLEDGED' as const };
+        return { label: 'Acknowledge', status: 'ACKNOWLEDGED' as const };
     if (props.admission.status === 'ACKNOWLEDGED')
-        return { label: 'Start triage', status: 'IN_TRIAGE' as const };
+        return { label: 'Mark triage started', status: 'IN_TRIAGE' as const };
     return null;
 });
 
@@ -117,28 +116,21 @@ function vitalEntries(value: unknown): Array<[string, string]> {
 </script>
 
 <template>
-    <article class="flex h-full flex-col bg-white text-slate-950">
-        <header class="border-b border-slate-200 px-5 py-5">
-            <div class="flex items-start justify-between gap-4 pr-8">
-                <div>
-                    <h2 class="text-lg font-semibold tracking-tight">
+    <article class="flex h-full min-h-0 flex-col bg-white text-slate-950">
+        <header class="shrink-0 border-b border-slate-200 bg-white px-5 py-4">
+            <div class="flex items-start justify-between gap-3 pr-8">
+                <div class="min-w-0">
+                    <h2 class="truncate text-lg font-semibold tracking-tight">
                         {{ admission.patient.name }}
                     </h2>
-                    <p class="mt-1 text-sm text-slate-500">
-                        {{ admission.patient.age ?? 'Age not recorded'
-                        }}<span v-if="admission.patient.sexAtBirth">
-                            · {{ words(admission.patient.sexAtBirth) }}</span
-                        >
-                    </p>
-                    <p
-                        v-if="admission.patient.phone"
-                        class="mt-1 text-sm text-slate-500"
-                    >
-                        {{ admission.patient.phone }}
+                    <p class="mt-0.5 text-sm text-slate-600">
+                        {{ admission.patient.age ?? 'Age unknown' }}
+                        <span v-if="admission.patient.sexAtBirth"> · {{ words(admission.patient.sexAtBirth) }}</span>
+                        <span v-if="admission.patient.phone"> · {{ admission.patient.phone }}</span>
                     </p>
                 </div>
                 <span
-                    class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold"
+                    class="inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold"
                     :class="{
                         'bg-red-100 text-red-700':
                             admission.severity === 'HIGH',
@@ -151,48 +143,42 @@ function vitalEntries(value: unknown): Array<[string, string]> {
                     {{ words(admission.severity) }} priority
                 </span>
             </div>
-            <div class="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 text-sm">
-                <div>
-                    <p class="text-xs text-slate-500">Received</p>
-                    <p class="mt-0.5 font-medium">
-                        {{ dateTime(admission.receivedAt) }}
-                    </p>
-                </div>
-                <div>
-                    <p class="text-xs text-slate-500">Arrival</p>
-                    <p class="mt-0.5 font-medium">
-                        {{ words(admission.arrivalType) }}
-                    </p>
-                </div>
-                <div>
-                    <p class="text-xs text-slate-500">Status</p>
-                    <p class="mt-0.5 font-medium">
-                        {{ words(admission.status) }}
-                    </p>
-                </div>
-                <div>
-                    <p class="text-xs text-slate-500">Recommended action</p>
-                    <p class="mt-0.5 font-medium">
-                        {{ words(admission.recommendedAction) }}
-                    </p>
-                </div>
+            <div class="mt-4 bg-slate-50 px-3 py-3">
+                <p class="text-xs font-semibold text-slate-600">Main concern</p>
+                <p class="mt-1 font-semibold leading-snug text-slate-950">{{ admission.mainConcern }}</p>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                <span>Received {{ dateTime(admission.receivedAt) }}</span>
+                <span>{{ words(admission.arrivalType) }}</span>
+                <span>{{ words(admission.status) }}</span>
+            </div>
+            <div v-if="admission.status !== 'CLOSED'" class="mt-4">
+                <Button
+                    v-if="nextAction"
+                    class="w-full bg-teal-700 text-white hover:bg-teal-800"
+                    :disabled="processing"
+                    @click="$emit('action', nextAction.status)"
+                ><Clock3 v-if="processing" class="animate-spin" />{{ processing ? 'Updating…' : nextAction.label }}</Button>
+                <Button
+                    v-else-if="admission.status === 'IN_TRIAGE'"
+                    variant="outline"
+                    class="w-full border-slate-300 text-slate-700"
+                    :disabled="processing"
+                    @click="$emit('action', 'CLOSED')"
+                ><CheckCircle2 /> Close case</Button>
+                <p v-if="admission.status === 'ACKNOWLEDGED'" class="mt-2 text-xs text-slate-600">
+                    This marks the case as in triage. It does not record a clinical assessment.
+                </p>
             </div>
         </header>
 
-        <div class="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+        <div class="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">
             <section>
-                <div class="flex items-center gap-2 text-slate-500">
-                    <HeartPulse class="size-4" aria-hidden="true" />
-                    <h3 class="text-xs font-semibold tracking-wide uppercase">
-                        Main concern
-                    </h3>
-                </div>
-                <p class="mt-2 font-semibold text-slate-950">
-                    {{ admission.mainConcern }}
-                </p>
-                <p class="mt-2 text-sm leading-6 text-slate-600">
+                <h3 class="text-xs font-semibold tracking-wide text-slate-600 uppercase">Patient summary</h3>
+                <p class="mt-2 text-sm leading-6 text-slate-700">
                     {{ admission.symptomSummary }}
                 </p>
+                <p class="mt-2 text-xs text-slate-600">Suggested action: {{ words(admission.recommendedAction) }}</p>
             </section>
 
             <section
@@ -388,31 +374,5 @@ function vitalEntries(value: unknown): Array<[string, string]> {
             </section>
         </div>
 
-        <footer
-            v-if="admission.status !== 'CLOSED'"
-            class="border-t border-slate-200 bg-slate-50 px-5 py-4"
-        >
-            <div
-                class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end xl:flex-col-reverse 2xl:flex-row"
-            >
-                <Button
-                    v-if="admission.status === 'IN_TRIAGE'"
-                    variant="outline"
-                    class="border-slate-300 text-slate-700"
-                    :disabled="processing"
-                    @click="$emit('action', 'CLOSED')"
-                    ><CheckCircle2 /> Close case</Button
-                >
-                <Button
-                    v-if="nextAction"
-                    class="bg-teal-700 text-white hover:bg-teal-800"
-                    :disabled="processing"
-                    @click="$emit('action', nextAction.status)"
-                    ><Clock3 v-if="processing" class="animate-spin" />{{
-                        processing ? 'Updating…' : nextAction.label
-                    }}</Button
-                >
-            </div>
-        </footer>
     </article>
 </template>

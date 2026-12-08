@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import {
+    BedDouble,
     Building2,
     ClipboardList,
     MessagesSquare,
@@ -54,6 +55,7 @@ const mainNavItems = computed<NavItem[]>(() =>
           ]
         : [
               { title: 'Admissions', href: dashboard(), icon: ClipboardList },
+              { title: 'Beds', href: '/hospital/beds', icon: BedDouble },
               ...(['HOSPITAL_ADMIN', 'TRIAGE'].includes(
                   page.props.auth.user.role ?? '',
               )

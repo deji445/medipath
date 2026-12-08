@@ -7,6 +7,7 @@ use App\Http\Controllers\DispatchController;
 use App\Http\Controllers\EmergencyHelpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HospitalDashboardController;
+use App\Http\Controllers\HospitalBedsController;
 use App\Http\Controllers\HospitalSettingsController;
 use App\Http\Controllers\HospitalStaffController;
 use App\Http\Controllers\PlatformHospitalStaffController;
@@ -105,6 +106,7 @@ Route::middleware(['auth', 'verified', 'staff.tenant'])->group(function () {
     Route::get('hospital/dispatch', [DispatchController::class, 'index'])->name('dispatch.index');
     Route::patch('hospital/dispatch/{ambulanceRequest}', [DispatchController::class, 'update'])->name('dispatch.update');
     Route::get('dashboard', HospitalDashboardController::class)->name('dashboard');
+    Route::get('hospital/beds', HospitalBedsController::class)->name('hospital.beds');
     Route::patch('dashboard/submissions/{submission}', HospitalSubmissionStatusController::class)
         ->name('dashboard.submissions.status');
 

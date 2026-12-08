@@ -215,9 +215,7 @@ function timeAgo(value: string): string {
                     <h1 class="text-2xl font-semibold tracking-tight">
                         Admissions queue
                     </h1>
-                    <p class="mt-1 text-sm text-slate-500">
-                        {{ hospital?.fullName }}
-                    </p>
+                    <p class="mt-1 text-sm text-slate-500">Newest received first</p>
                 </div>
                 <div
                     class="inline-flex w-fit items-center gap-2 border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
@@ -307,9 +305,9 @@ function timeAgo(value: string): string {
             </section>
 
             <section
-                class="mt-5 grid min-h-[620px] overflow-hidden border border-slate-200 bg-white xl:grid-cols-[minmax(0,1fr)_410px]"
+                class="mt-5 grid min-h-[620px] overflow-hidden border border-slate-200 bg-white xl:h-[min(75vh,760px)] xl:grid-cols-[minmax(0,1fr)_410px]"
             >
-                <div class="min-w-0 xl:border-r xl:border-slate-200">
+                <div class="min-w-0 xl:flex xl:min-h-0 xl:flex-col xl:border-r xl:border-slate-200">
                     <div
                         class="flex flex-col gap-3 border-b border-slate-200 p-4 lg:flex-row lg:items-center"
                     >
@@ -365,7 +363,7 @@ function timeAgo(value: string): string {
 
                     <div
                         v-if="isLoading"
-                        class="divide-y divide-slate-100"
+                        class="divide-y divide-slate-100 xl:min-h-0 xl:flex-1 xl:overflow-y-auto"
                         aria-label="Loading admissions"
                     >
                         <div
@@ -383,7 +381,7 @@ function timeAgo(value: string): string {
 
                     <div
                         v-else-if="submissions.data.length"
-                        class="divide-y divide-slate-100"
+                        class="divide-y divide-slate-100 xl:min-h-0 xl:flex-1 xl:overflow-y-auto"
                     >
                         <div
                             class="hidden grid-cols-[104px_minmax(150px,0.8fr)_minmax(190px,1.4fr)_96px_104px_24px] gap-3 bg-slate-50 px-4 py-2.5 text-xs font-medium text-slate-500 lg:grid"
@@ -478,7 +476,7 @@ function timeAgo(value: string): string {
                                 {{
                                     hasFilters
                                         ? 'Try a broader search or reset the filters to see the active queue.'
-                                        : 'New patient submissions will appear here, ordered by clinical priority and waiting time.'
+                                        : 'New patient submissions will appear here, newest first.'
                                 }}
                             </p>
                             <Button
