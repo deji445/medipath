@@ -176,6 +176,57 @@ class AssessmentRoutingTest extends TestCase
             ->assertRedirect('/intake/routing');
     }
 
+    public function test_chest_location_is_requested_once_and_saved_with_the_assessment(): void
+    {
+        $visit = $this->createVisit(concern: 'Dull chest discomfort');
+        $session = ['active_visit_reference' => $visit->getKey()];
+
+        $this->withSession($session)->get('/intake/assessment')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('bodyAreaQuestion.area', 'chest')
+                ->where('bodyAreaQuestion.question', 'Which part of your chest is affected?'));
+
+        $answers = [
+            'duration' => 'ONE_TO_THREE_DAYS',
+            'trend' => 'UNCHANGED',
+            'intensity' => 'MILD',
+        ];
+
+        $this->withSession($session)->post('/intake/assessment', [
+            'group_key' => 'symptom_pattern',
+            'body_area_detail' => 'INVALID',
+            'answers' => $answers,
+        ])->assertSessionHasErrors('body_area_detail');
+
+        $this->withSession($session)->post('/intake/assessment', [
+            'group_key' => 'symptom_pattern',
+            'body_area_detail' => 'LEFT',
+            'answers' => $answers,
+        ])->assertRedirect('/intake/assessment');
+
+        $this->assertSame('LEFT', $visit->fresh()->intake_answers['body_area_detail']);
+        $this->withSession($session)->get('/intake/assessment')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('bodyAreaQuestion', null)
+                ->where('group.key', 'impact_and_signs'));
+    }
+
+    public function test_high_priority_head_concern_goes_to_emergency_without_location_question(): void
+    {
+        $visit = $this->createVisit(concern: 'Severe head injury');
+        $visit->assessment()->update([
+            'status' => 'COMPLETE',
+            'severity' => 'HIGH',
+            'deterministic_red_flag_match' => true,
+        ]);
+
+        $this->withSession(['active_visit_reference' => $visit->getKey()])
+            ->get('/intake/assessment')
+            ->assertRedirect('/intake/assessment/emergency');
+    }
+
     public function test_provider_failure_is_saved_as_unavailable_and_never_as_low_priority(): void
     {
         $this->app->instance(AssessmentProvider::class, new class implements AssessmentProvider
@@ -585,7 +636,7 @@ class AssessmentRoutingTest extends TestCase
     }
 
     /** @param array<string, string> $answers */
-    private function createVisit(array $answers = []): Visit
+    private function createVisit(array $answers = [], string $concern = 'Persistent discomfort'): Visit
     {
         $patient = Patient::query()->create([
             'normalized_phone' => '+233200000099',
@@ -602,7 +653,7 @@ class AssessmentRoutingTest extends TestCase
             'pregnancy_status' => 'NOT_APPLICABLE',
             'manual_location' => 'Accra',
             'intake_answers' => [
-                'main_complaint' => 'Persistent headache',
+                'main_complaint' => $concern,
                 'safety_screen' => ['completed_at' => now()->toIso8601String(), 'red_flags' => []],
                 'assessment_conversation' => $answers,
             ],

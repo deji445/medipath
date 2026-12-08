@@ -16,6 +16,7 @@ use App\Services\Assessment\AssessmentProvider;
 use App\Services\Assessment\AssessmentQuestionnaire;
 use App\Services\Assessment\AssessmentResult;
 use App\Services\Assessment\AssessmentUnavailableException;
+use App\Services\Assessment\BodyAreaQuestion;
 use App\Services\Assessment\DeterministicEmergencyScreener;
 use App\Services\Assessment\RedFlagDetector;
 use Illuminate\Http\RedirectResponse;
@@ -156,6 +157,7 @@ class PatientAssessmentController extends Controller
     public function ready(
         Request $request,
         AssessmentQuestionnaire $questionnaire,
+        BodyAreaQuestion $bodyAreaQuestion,
     ): Response|RedirectResponse {
         $visit = $this->activeVisit($request);
 
@@ -177,6 +179,9 @@ class PatientAssessmentController extends Controller
         }
 
         $answers = $this->assessmentAnswers($visit);
+        $areaQuestion = isset($visit->intake_answers['body_area_detail'])
+            ? null
+            : $bodyAreaQuestion->forConcern((string) ($visit->intake_answers['main_complaint'] ?? ''));
 
         if (config('medipath.assessment.driver') === 'gemini') {
             $pendingQuestion = $this->pendingConversationQuestion($visit, count($answers));
@@ -184,6 +189,7 @@ class PatientAssessmentController extends Controller
 
             return Inertia::render('assessment/Question', [
                 'mainConcern' => $visit->intake_answers['main_complaint'] ?? null,
+                'bodyAreaQuestion' => $areaQuestion,
                 'conversationMode' => true,
                 'question' => $pendingQuestion,
                 'consultationFacts' => $this->consultationFacts($visit),
@@ -207,6 +213,7 @@ class PatientAssessmentController extends Controller
 
         return Inertia::render('assessment/Question', [
             'mainConcern' => $visit->intake_answers['main_complaint'] ?? null,
+            'bodyAreaQuestion' => $group['key'] === 'symptom_pattern' ? $areaQuestion : null,
             'group' => $group,
             'answers' => $answers,
             'progress' => [
@@ -222,6 +229,7 @@ class PatientAssessmentController extends Controller
         AssessmentProvider $provider,
         AssessmentConversationProvider $conversationProvider,
         DeterministicEmergencyScreener $emergencyScreener,
+        BodyAreaQuestion $bodyAreaQuestion,
     ): RedirectResponse {
         $visit = $this->activeVisit($request);
 
@@ -239,12 +247,27 @@ class PatientAssessmentController extends Controller
             return to_route('assessment.result');
         }
 
+        $areaQuestion = isset($visit->intake_answers['body_area_detail'])
+            ? null
+            : $bodyAreaQuestion->forConcern((string) ($visit->intake_answers['main_complaint'] ?? ''));
+        if (config('medipath.assessment.driver') !== 'gemini'
+            && ($questionnaire->nextGroup($this->assessmentAnswers($visit))['key'] ?? null) !== 'symptom_pattern'
+            && $request->validated('group_key') !== 'symptom_pattern') {
+            $areaQuestion = null;
+        }
+        $areaAnswer = $areaQuestion ? (string) $request->validated('body_area_detail', '') : null;
+
+        if ($areaQuestion && ! in_array($areaAnswer, array_column($areaQuestion['options'], 'value'), true)) {
+            return back()->withErrors(['body_area_detail' => 'Choose the closest location, or select Not sure.'])->withInput();
+        }
+
         if (config('medipath.assessment.driver') === 'gemini') {
             return $this->storeConversationAnswer(
                 $request,
                 $visit,
                 $conversationProvider,
                 $emergencyScreener,
+                $areaAnswer,
             );
         }
 
@@ -310,9 +333,12 @@ class PatientAssessmentController extends Controller
             ? $questionnaire->nextGroup($answers) !== null
             : $questionnaire->nextQuestion($answers) !== null;
 
-        DB::transaction(function () use ($visit, $answers, $redFlag, $hasNextStep): void {
+        DB::transaction(function () use ($visit, $answers, $redFlag, $hasNextStep, $areaAnswer): void {
             $intakeAnswers = $visit->intake_answers ?? [];
             $intakeAnswers['assessment_conversation'] = $answers;
+            if ($areaAnswer !== null) {
+                $intakeAnswers['body_area_detail'] = $areaAnswer;
+            }
             $visit->update([
                 'intake_answers' => $intakeAnswers,
                 'status' => VisitStatus::Assessing,
@@ -614,6 +640,7 @@ class PatientAssessmentController extends Controller
         Visit $visit,
         AssessmentConversationProvider $provider,
         DeterministicEmergencyScreener $emergencyScreener,
+        ?string $areaAnswer,
     ): RedirectResponse {
         $answers = $this->assessmentAnswers($visit);
         $question = $this->pendingConversationQuestion($visit, count($answers));
@@ -635,10 +662,13 @@ class PatientAssessmentController extends Controller
             $emergencyScreener->screenText($answer),
         );
 
-        DB::transaction(function () use ($visit, $answers, $questions, $redFlags, $answer): void {
+        DB::transaction(function () use ($visit, $answers, $questions, $redFlags, $answer, $areaAnswer): void {
             $intakeAnswers = $visit->intake_answers ?? [];
             $intakeAnswers['assessment_conversation'] = $answers;
             $intakeAnswers['assessment_questions'] = $questions;
+            if ($areaAnswer !== null) {
+                $intakeAnswers['body_area_detail'] = $areaAnswer;
+            }
             unset($intakeAnswers['assessment_pending_question']);
             $visit->update([
                 'intake_answers' => $intakeAnswers,

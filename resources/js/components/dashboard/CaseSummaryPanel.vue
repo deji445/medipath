@@ -32,6 +32,8 @@ export type Admission = {
     closedAt: string | null;
     totalOpenSeconds: number | null;
     mainConcern: string;
+    bodyAreaDetailCode?: string | null;
+    bodyAreaDetail?: string | null;
     symptomSummary: string;
     redFlags: unknown[];
     conditions: unknown[];
@@ -53,13 +55,18 @@ export type Admission = {
 
 const props = defineProps<{ admission: Admission; processing?: boolean }>();
 defineEmits<{ action: [status: 'ACKNOWLEDGED' | 'IN_TRIAGE' | 'CLOSED'] }>();
+const anatomyConcern = computed(() => {
+    const detail = props.admission.bodyAreaDetailCode;
+    if (!detail || ['UNSURE', 'WIDESPREAD', 'CENTER'].includes(detail)) return props.admission.mainConcern;
+    return `${props.admission.mainConcern} ${detail.toLowerCase()}`;
+});
 const injuryLocation = computed(() =>
     ['MALE', 'FEMALE'].includes(props.admission.patient.sexAtBirth?.toUpperCase() ?? '')
-        ? externalInjuryLocation(props.admission.mainConcern)
+        ? externalInjuryLocation(anatomyConcern.value)
         : null,
 );
 const headOrFaceDetail = computed(() => {
-    const detail = externalInjuryDetail(props.admission.mainConcern);
+    const detail = externalInjuryDetail(anatomyConcern.value);
     return detail?.area === 'Head' || detail?.area === 'Face' ? detail : null;
 });
 
@@ -170,6 +177,7 @@ function vitalEntries(value: unknown): Array<[string, string]> {
             <div class="mt-4 border-t border-slate-200 pt-4">
                 <p class="text-xs font-medium text-slate-600">Main concern</p>
                 <p class="mt-1 break-words text-xl leading-snug font-semibold tracking-tight text-slate-950">{{ admission.mainConcern }}</p>
+                <p v-if="admission.bodyAreaDetail" class="mt-2 text-xs font-medium text-slate-700">Reported location: {{ admission.bodyAreaDetail }}</p>
             </div>
             <div class="mt-2 text-xs text-slate-600">
                 <span>Received {{ dateTime(admission.receivedAt) }}</span>
@@ -205,14 +213,14 @@ function vitalEntries(value: unknown): Array<[string, string]> {
             </section>
             <BodyLocationFigure
                 v-if="injuryLocation && !headOrFaceDetail"
-                :concern="admission.mainConcern"
+                :concern="anatomyConcern"
                 :sex-at-birth="admission.patient.sexAtBirth"
                 class="self-start"
             />
-            <BodyLocationDetail v-if="headOrFaceDetail" :concern="admission.mainConcern" inline />
+            <BodyLocationDetail v-if="headOrFaceDetail" :concern="anatomyConcern" inline />
             </div>
 
-            <BodyLocationDetail v-if="injuryLocation && !headOrFaceDetail" :concern="admission.mainConcern" />
+            <BodyLocationDetail v-if="injuryLocation && !headOrFaceDetail" :concern="anatomyConcern" />
 
             <section
                 v-if="admission.redFlags.length"

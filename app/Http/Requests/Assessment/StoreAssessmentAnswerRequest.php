@@ -20,6 +20,7 @@ class StoreAssessmentAnswerRequest extends FormRequest
             'answers' => ['nullable', 'required_without:question_key', 'array', 'min:1', 'max:3'],
             'answers.*' => ['required', 'string', 'max:120'],
             'group_key' => ['nullable', 'required_with:answers', 'string', 'max:80'],
+            'body_area_detail' => ['nullable', 'string', 'max:32'],
         ];
     }
 }

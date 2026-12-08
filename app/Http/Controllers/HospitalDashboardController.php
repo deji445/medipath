@@ -102,6 +102,8 @@ class HospitalDashboardController extends Controller
                 ? max(0, (int) $submission->received_at->diffInSeconds($submission->closed_at))
                 : null,
             'mainConcern' => $snapshot['main_concern'] ?? $snapshot['main_complaint'] ?? 'No concern recorded',
+            'bodyAreaDetailCode' => $snapshot['body_area_detail_code'] ?? null,
+            'bodyAreaDetail' => $snapshot['body_area_detail'] ?? null,
             'symptomSummary' => $snapshot['symptom_summary'] ?? 'No summary available.',
             'redFlags' => array_values((array) ($snapshot['red_flags'] ?? [])),
             'conditions' => array_values((array) ($snapshot['conditions'] ?? [])),

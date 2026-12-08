@@ -15,7 +15,7 @@ export type ExternalInjuryDetail = {
 };
 
 const regions = [
-    { label: 'Head', pattern: /\b(head|skull|scalp)\b/i, left: [67, 44], right: [53, 44] },
+    { label: 'Head', pattern: /\b(head|headache|skull|scalp)\b/i, left: [67, 44], right: [53, 44] },
     { label: 'Eye', pattern: /\b(eye|eyes)\b/i, left: [67, 49], right: [53, 49] },
     { label: 'Ear', pattern: /\b(ear|ears)\b/i, left: [80, 50], right: [40, 50] },
     { label: 'Nose', pattern: /\b(nose|nostril|nostrils)\b/i, left: [60, 55], right: [60, 55] },
@@ -32,14 +32,14 @@ const regions = [
 
 const traumaLanguage = /\b(broken|broke|fractur(?:e|ed)|bleed(?:ing|s)?|bloody|cut|cuts|wound(?:ed)?|burn(?:ed|t|ing)?|bruis(?:e|ed)|injur(?:y|ed)|stab(?:bed)?|shot|gunshot|punctur(?:e|ed)|amputat(?:ed|ion)|severed|dislocat(?:ed|ion)|sprain(?:ed)?|hit|struck|crush(?:ed)?)\b/i;
 const localizedPainLanguage = /\b(hurt(?:s|ing)?|pain(?:ful)?|ach(?:e|es|ing)|sore(?:ness)?)\b/i;
-const visiblePainRegions = new Set(['Eye', 'Ear', 'Nose', 'Shoulder', 'Arm', 'Hand', 'Chest', 'Hip', 'Leg', 'Knee', 'Foot']);
+const visiblePainRegions = new Set(['Head', 'Eye', 'Ear', 'Nose', 'Shoulder', 'Arm', 'Hand', 'Chest', 'Hip', 'Leg', 'Knee', 'Foot']);
 
 export function externalInjuryLocation(concern: string): ExternalInjuryLocation | null {
     const matches = regions.filter((region) => region.pattern.test(concern));
     if (matches.length !== 1) return null;
 
     const region = matches[0];
-    if (!traumaLanguage.test(concern) && !(localizedPainLanguage.test(concern) && visiblePainRegions.has(region.label))) return null;
+    if (!traumaLanguage.test(concern) && !((localizedPainLanguage.test(concern) || /\bheadache\b/i.test(concern)) && visiblePainRegions.has(region.label))) return null;
     const left = /\bleft\b/i.test(concern);
     const right = /\bright\b/i.test(concern);
     const side = left !== right ? (left ? 'left' : 'right') : 'unspecified';
@@ -65,6 +65,17 @@ export function externalInjuryDetail(concern: string): ExternalInjuryDetail | nu
     if (!location) return null;
 
     const area = location.label.replace(/^(Left|Right) /, '');
+    if (area === 'Head' && location.side !== 'unspecified') {
+        return {
+            area: 'Face',
+            image: '/images/face-detail-reference.jpg',
+            width: 284,
+            height: 350,
+            viewBox: '0 0 142 175',
+            part: `${location.side === 'left' ? 'Left' : 'Right'} side of head`,
+            points: [{ x: location.side === 'left' ? 105 : 20, y: 52 }],
+        };
+    }
     if (['Eye', 'Ear', 'Nose'].includes(area)) {
         const facePoints = area === 'Eye'
             ? [{ x: 85, y: 74 }, { x: 40, y: 74 }]
@@ -90,6 +101,9 @@ export function externalInjuryDetail(concern: string): ExternalInjuryDetail | nu
         Head: {
             image: '/images/head-profile-reference.jpg', width: 550, height: 712, viewBox: '0 0 550 712',
             parts: [
+                { label: 'Top of head', pattern: /\btop\b/i, point: { x: 260, y: 79 } },
+                { label: 'Back of head', pattern: /\bback\b/i, point: { x: 65, y: 253 } },
+                { label: 'Front of head', pattern: /\b(front|forehead)\b/i, point: { x: 443, y: 190 } },
                 { label: 'Scalp', pattern: /\bscalp\b/i, point: { x: 248, y: 100 } },
             ],
         },

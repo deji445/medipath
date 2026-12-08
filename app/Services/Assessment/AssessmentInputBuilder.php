@@ -48,6 +48,7 @@ final class AssessmentInputBuilder
             'manual_vitals' => $visit->manual_vitals,
             'wearable_vitals' => $visit->wearable_vitals,
             'consultant_context' => $this->consultantContext($visit),
+            'reported_body_area_detail' => $visit->intake_answers['body_area_detail'] ?? null,
             'conversation' => $conversation,
         ];
     }

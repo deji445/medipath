@@ -49,3 +49,15 @@ test('face close-up respects the patient-reported side', () => {
     assert.equal(both?.points.length, 2);
     assert.deepEqual(both?.points.map((point) => point.y), [74, 74]);
 });
+
+test('head detail marks the selected front, back, or side without showing the full body first', () => {
+    const front = externalInjuryDetail('pain at the front of my head');
+    const back = externalInjuryDetail('pain at the back of my head');
+    const left = externalInjuryDetail('pain on the left side of my head');
+    assert.equal(front?.part, 'Front of head');
+    assert.equal(back?.part, 'Back of head');
+    assert.equal(front?.points.length, 1);
+    assert.equal(back?.points.length, 1);
+    assert.equal(left?.area, 'Face');
+    assert.equal(left?.points.length, 1);
+});

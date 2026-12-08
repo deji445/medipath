@@ -2,6 +2,7 @@
 import { Form, Head, Link } from '@inertiajs/vue3';
 import { Bot, Check, MessageCircle, ShieldCheck, UserRound } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
+import BodyAreaQuestionField from '@/components/assessment/BodyAreaQuestionField.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
@@ -22,6 +23,7 @@ type TranscriptTurn = { question: string; answer: string };
 
 defineProps<{
     mainConcern?: string | null;
+    bodyAreaQuestion?: { question: string; options: Option[] } | null;
     group?: Group;
     question?: Question;
     conversationMode?: boolean;
@@ -186,6 +188,11 @@ defineProps<{
                         name="question_key"
                         :value="question.key"
                     />
+                    <BodyAreaQuestionField
+                        v-if="bodyAreaQuestion"
+                        :question="bodyAreaQuestion"
+                        :error="errors.body_area_detail"
+                    />
                     <label
                         for="assessment_answer"
                         class="block text-xl leading-8 font-semibold text-slate-950"
@@ -258,6 +265,11 @@ defineProps<{
                     v-slot="{ errors, processing }"
                 >
                     <input type="hidden" name="group_key" :value="group.key" />
+                    <BodyAreaQuestionField
+                        v-if="bodyAreaQuestion"
+                        :question="bodyAreaQuestion"
+                        :error="errors.body_area_detail"
+                    />
                     <div class="divide-y divide-slate-200">
                         <fieldset
                             v-for="item in group.questions"

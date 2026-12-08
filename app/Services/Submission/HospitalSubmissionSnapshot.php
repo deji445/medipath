@@ -5,9 +5,12 @@ namespace App\Services\Submission;
 use App\Models\ConsentEvent;
 use App\Models\PatientMedication;
 use App\Models\Visit;
+use App\Services\Assessment\BodyAreaQuestion;
 
 final class HospitalSubmissionSnapshot
 {
+    public function __construct(private readonly BodyAreaQuestion $bodyAreaQuestion) {}
+
     /** @return array<string, mixed> */
     public function build(Visit $visit, ConsentEvent $consent): array
     {
@@ -39,6 +42,13 @@ final class HospitalSubmissionSnapshot
                 'relationship' => $visit->relationship_to_patient,
             ],
             'main_concern' => $answers['main_complaint'] ?? 'No concern recorded',
+            'body_area_detail_code' => $answers['body_area_detail'] ?? null,
+            'body_area_detail' => isset($answers['body_area_detail'])
+                ? $this->bodyAreaQuestion->label(
+                    preg_match('/\b(chest|breastbone|ribs?)\b/i', (string) ($answers['main_complaint'] ?? '')) ? 'chest' : 'head',
+                    (string) $answers['body_area_detail'],
+                )
+                : null,
             'symptom_details' => $answers['symptom_details'] ?? null,
             'symptom_onset' => $answers['symptom_onset'] ?? null,
             'symptom_summary' => $assessment?->symptom_summary,
