@@ -9,6 +9,12 @@ test('marks a clearly reported limb injury without inventing a side', () => {
     assert.equal(result?.points.length, 2);
 });
 
+test('shows a reported limb or eye area for localized pain without implying trauma', () => {
+    assert.equal(externalInjuryLocation('my leg hurts')?.label, 'Leg');
+    assert.equal(externalInjuryLocation('my eyes have been hurting for 3 weeks')?.label, 'Eye');
+    assert.equal(externalInjuryLocation('my left ankle is sore')?.label, 'Left Foot');
+});
+
 test('uses patient left and right rather than viewer left and right', () => {
     const left = externalInjuryLocation('cut on my left arm');
     const right = externalInjuryLocation('cut on my right arm');

@@ -139,7 +139,7 @@ function vitalEntries(value: unknown): Array<[string, string]> {
         <header class="shrink-0 border-b border-slate-200 bg-white px-5 py-4">
             <div class="flex items-start justify-between gap-3 pr-8">
                 <div class="min-w-0">
-                    <h2 class="truncate text-lg font-semibold tracking-tight">
+                    <h2 class="truncate text-base font-semibold tracking-tight">
                         {{ admission.patient.name }}
                     </h2>
                     <p class="mt-0.5 text-sm text-slate-600">
@@ -162,14 +162,12 @@ function vitalEntries(value: unknown): Array<[string, string]> {
                     {{ words(admission.severity) }} priority
                 </span>
             </div>
-            <div class="mt-4 bg-slate-50 px-3 py-3">
-                <p class="text-xs font-semibold text-slate-600">Main concern</p>
-                <p class="mt-1 font-semibold leading-snug text-slate-950">{{ admission.mainConcern }}</p>
+            <div class="mt-4 border-t border-slate-200 pt-4">
+                <p class="text-xs font-medium text-slate-600">Main concern</p>
+                <p class="mt-1 break-words text-xl leading-snug font-semibold tracking-tight text-slate-950">{{ admission.mainConcern }}</p>
             </div>
-            <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+            <div class="mt-2 text-xs text-slate-600">
                 <span>Received {{ dateTime(admission.receivedAt) }}</span>
-                <span>{{ words(admission.arrivalType) }}</span>
-                <span>{{ words(admission.status) }}</span>
             </div>
             <div v-if="admission.status !== 'CLOSED'" class="mt-4">
                 <Button

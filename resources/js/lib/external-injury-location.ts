@@ -21,14 +21,15 @@ const regions = [
 ] as const;
 
 const traumaLanguage = /\b(broken|broke|fractur(?:e|ed)|bleed(?:ing|s)?|bloody|cut|cuts|wound(?:ed)?|burn(?:ed|t|ing)?|bruis(?:e|ed)|injur(?:y|ed)|stab(?:bed)?|shot|gunshot|punctur(?:e|ed)|amputat(?:ed|ion)|severed|dislocat(?:ed|ion)|sprain(?:ed)?|hit|struck|crush(?:ed)?)\b/i;
+const localizedPainLanguage = /\b(hurt(?:s|ing)?|pain(?:ful)?|ach(?:e|es|ing)|sore(?:ness)?)\b/i;
+const visiblePainRegions = new Set(['Eye', 'Ear', 'Nose', 'Shoulder', 'Arm', 'Hand', 'Hip', 'Leg', 'Knee', 'Foot']);
 
 export function externalInjuryLocation(concern: string): ExternalInjuryLocation | null {
-    if (!traumaLanguage.test(concern)) return null;
-
     const matches = regions.filter((region) => region.pattern.test(concern));
     if (matches.length !== 1) return null;
 
     const region = matches[0];
+    if (!traumaLanguage.test(concern) && !(localizedPainLanguage.test(concern) && visiblePainRegions.has(region.label))) return null;
     const left = /\bleft\b/i.test(concern);
     const right = /\bright\b/i.test(concern);
     const side = left !== right ? (left ? 'left' : 'right') : 'unspecified';
