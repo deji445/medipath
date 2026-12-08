@@ -82,6 +82,17 @@ class StaffUser extends Authenticatable
         return $this->role === StaffRole::SuperAdmin;
     }
 
+    public static function demoEmailForHospital(string $hospitalId): string
+    {
+        return "demo+{$hospitalId}@medipath.invalid";
+    }
+
+    public function isDemoStaff(): bool
+    {
+        return $this->hospital_id !== null
+            && $this->email === self::demoEmailForHospital($this->hospital_id);
+    }
+
     public function belongsToHospital(Hospital $hospital): bool
     {
         return $this->hospital_id !== null && hash_equals($this->hospital_id, $hospital->getKey());

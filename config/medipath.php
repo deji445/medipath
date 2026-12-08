@@ -70,5 +70,9 @@ return [
             'user_agent' => env('MEDIPATH_GEOCODING_USER_AGENT', 'MediPath-Prototype/1.0'),
         ],
     ],
-    'demo_staff_password' => env('MEDIPATH_DEMO_STAFF_PASSWORD'),
+    'demo_staff' => [
+        'enabled' => (bool) env('MEDIPATH_DEMO_STAFF_ENABLED', false),
+        'email' => env('MEDIPATH_DEMO_STAFF_EMAIL'),
+        'password_hash' => env('MEDIPATH_DEMO_STAFF_PASSWORD_HASH'),
+    ],
 ];

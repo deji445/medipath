@@ -20,6 +20,7 @@ class EstablishStaffTenant
         $staffUser = $request->user();
 
         abort_unless($staffUser instanceof StaffUser && $staffUser->is_active, 403);
+        abort_if($staffUser->isDemoStaff() && ! config('medipath.demo_staff.enabled'), 403);
         abort_if($staffUser->isSuperAdmin() && $staffUser->hospital_id !== null, 403);
         abort_if(! $staffUser->isSuperAdmin() && $staffUser->hospital_id === null, 403);
 

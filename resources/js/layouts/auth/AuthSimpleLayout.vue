@@ -9,6 +9,7 @@ import { home } from '@/routes';
 
 const page = usePage();
 const isPlatform = computed(() => page.props.portal === 'platform');
+const isHospital = computed(() => page.props.portal === 'hospital');
 
 defineProps<{
     title?: string;
@@ -144,17 +145,17 @@ defineProps<{
                     :class="isPlatform ? 'border-[#cbd9e5] shadow-[0_24px_70px_-40px_rgba(18,59,94,0.35)]' : 'border-slate-200 shadow-[0_24px_70px_-40px_rgba(25,85,71,0.4)]'"
                 >
                     <div class="mb-8">
-                        <div :class="isPlatform ? 'flex items-center gap-3' : ''">
+                        <div :class="isPlatform || isHospital ? 'flex items-center gap-3' : ''">
                             <div
                                 class="flex size-11 shrink-0 items-center justify-center rounded-xl"
-                                :class="isPlatform ? 'bg-[#e7f0f7] text-[#174d75]' : 'mb-5 bg-teal-50 text-teal-700'"
+                                :class="isPlatform ? 'bg-[#e7f0f7] text-[#174d75]' : isHospital ? 'bg-teal-50 text-teal-700' : 'mb-5 bg-teal-50 text-teal-700'"
                             >
                                 <Network v-if="isPlatform" class="size-5" aria-hidden="true" />
                                 <ShieldCheck v-else class="size-5" aria-hidden="true" />
                             </div>
                             <h1
                                 class="leading-tight font-semibold tracking-tight text-slate-950"
-                                :class="isPlatform ? 'text-lg sm:text-2xl' : 'text-3xl'"
+                                :class="isPlatform || isHospital ? 'text-lg sm:text-2xl' : 'text-3xl'"
                             >
                                 {{ title }}
                             </h1>

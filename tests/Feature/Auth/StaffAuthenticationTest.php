@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Laravel\Fortify\Actions\CompletePasswordReset;
+use Laravel\Fortify\Fortify;
 use Tests\TestCase;
 
 class StaffAuthenticationTest extends TestCase
@@ -228,6 +229,100 @@ class StaffAuthenticationTest extends TestCase
             'email' => $staff->email, 'password' => 'correct-password', 'portal' => 'hospital',
             'hospital_id' => $hospital->id,
         ]))));
+    }
+
+    public function test_shared_demo_login_creates_separate_hospital_scoped_users(): void
+    {
+        config()->set('medipath.demo_staff', [
+            'enabled' => true,
+            'email' => 'demo@example.test',
+            'password_hash' => Hash::make('test-demo-password'),
+        ]);
+        $first = $this->createHospital('Adabraka Polyclinic');
+        $second = $this->createHospital('Korle Bu Teaching Hospital');
+
+        $authenticate = fn (Hospital $hospital) => app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', [
+            'email' => 'DEMO@EXAMPLE.TEST',
+            'password' => 'test-demo-password',
+            'portal' => 'hospital',
+            'hospital_id' => $hospital->id,
+        ]));
+
+        $firstStaff = $authenticate($first);
+        $secondStaff = $authenticate($second);
+
+        $this->assertInstanceOf(StaffUser::class, $firstStaff);
+        $this->assertInstanceOf(StaffUser::class, $secondStaff);
+        $this->assertTrue($firstStaff->isDemoStaff());
+        $this->assertSame(StaffRole::Triage, $firstStaff->role);
+        $this->assertSame($first->id, $firstStaff->hospital_id);
+        $this->assertSame($second->id, $secondStaff->hospital_id);
+        $this->assertFalse($firstStaff->is($secondStaff));
+        $this->assertTrue($firstStaff->is($authenticate($first)));
+    }
+
+    public function test_shared_demo_login_rejects_wrong_credentials_and_inactive_hospitals(): void
+    {
+        config()->set('medipath.demo_staff', [
+            'enabled' => true,
+            'email' => 'demo@example.test',
+            'password_hash' => Hash::make('test-demo-password'),
+        ]);
+        $hospital = $this->createHospital('Adabraka Polyclinic');
+        $attempt = fn (array $changes = []) => app(AuthenticateStaffUser::class)(Request::create('/login', 'POST', array_replace([
+            'email' => 'demo@example.test',
+            'password' => 'test-demo-password',
+            'portal' => 'hospital',
+            'hospital_id' => $hospital->id,
+        ], $changes)));
+
+        $this->assertNull($attempt(['password' => 'wrong']));
+        $this->assertNull($attempt(['portal' => 'platform']));
+        $this->assertNull($attempt(['hospital_id' => '']));
+        $hospital->update(['is_active' => false]);
+        $this->assertNull($attempt());
+        $this->assertSame(0, StaffUser::query()->count());
+    }
+
+    public function test_disabling_shared_demo_login_blocks_existing_demo_sessions(): void
+    {
+        $hospital = $this->createHospital('Adabraka Polyclinic');
+        $staff = StaffUser::query()->create([
+            'id' => (string) Str::uuid(),
+            'hospital_id' => $hospital->id,
+            'email' => StaffUser::demoEmailForHospital($hospital->id),
+            'password_hash' => Hash::make(Str::random(64)),
+            'first_name' => 'Demo',
+            'last_name' => 'Staff',
+            'role' => StaffRole::Triage,
+            'is_active' => true,
+        ]);
+        config()->set('medipath.demo_staff.enabled', false);
+
+        $this->actingAs($staff)->get('/dashboard')->assertForbidden();
+    }
+
+    public function test_shared_demo_login_opens_only_the_selected_hospital_workspace(): void
+    {
+        config()->set('auth.providers.users.model', StaffUser::class);
+        Fortify::authenticateUsing(app(AuthenticateStaffUser::class));
+        config()->set('medipath.demo_staff', [
+            'enabled' => true,
+            'email' => 'demo@example.test',
+            'password_hash' => Hash::make('test-demo-password'),
+        ]);
+        $hospital = $this->createHospital('Adabraka Polyclinic');
+
+        $this->post('/login', [
+            'email' => 'demo@example.test',
+            'password' => 'test-demo-password',
+            'portal' => 'hospital',
+            'hospital_id' => $hospital->id,
+        ])->assertRedirect();
+
+        $this->assertAuthenticated();
+        $this->assertSame($hospital->id, auth()->user()->hospital_id);
+        $this->get('/platform')->assertForbidden();
     }
 
     private function createHospital(string $name): Hospital
