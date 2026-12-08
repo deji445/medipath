@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\StaffUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Inertia\Middleware;
@@ -36,6 +37,10 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $staff = $request->user();
+        $hospital = $staff instanceof StaffUser && ! $staff->isSuperAdmin()
+            ? $staff->hospital
+            : null;
         $supportedLocales = config('localization.supported', []);
         $locales = [];
 
@@ -61,7 +66,15 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $staff,
+                'hospital' => $hospital ? [
+                    'id' => $hospital->id,
+                    'name' => $hospital->brand_name ?: $hospital->name,
+                    'initials' => $hospital->initials(),
+                    'color' => preg_match('/^#[0-9a-fA-F]{6}$/', (string) $hospital->brand_color)
+                        ? $hospital->brand_color
+                        : '#197F6D',
+                ] : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'localization' => [

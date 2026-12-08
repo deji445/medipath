@@ -64,8 +64,21 @@ class HospitalAdmissionsDashboardTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard')
                 ->where('counts.highPriority', 1)
+                ->where('auth.hospital.name', 'Hospital-a')
+                ->where('auth.hospital.initials', 'HA')
+                ->where('auth.hospital.color', '#315D78')
                 ->has('submissions.data', 1)
                 ->where('submissions.data.0.patient.name', 'Ama Mensah')
+            );
+
+        $this->actingAs($this->staff('00000000-0000-4000-8000-000000000002'))
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('auth.hospital.name', 'Hospital-b')
+                ->where('auth.hospital.initials', 'HB')
+                ->where('auth.hospital.color', '#76573D')
+                ->where('submissions.data.0.patient.name', 'Other Patient')
             );
     }
 
@@ -118,7 +131,8 @@ class HospitalAdmissionsDashboardTest extends TestCase
     {
         DB::table('hospitals')->insert([
             'id' => $id, 'slug' => $slug, 'name' => ucfirst($slug),
-            'capability' => 'EMERGENCY_CAPABLE', 'routing_mode' => 'MANUAL',
+            'capability' => 'ER_CAPABLE', 'routing_mode' => 'MANUAL',
+            'brand_color' => $slug === 'hospital-a' ? '#315D78' : '#76573D',
             'accepting_submissions' => true, 'is_active' => true,
             'created_at' => now(), 'updated_at' => now(),
         ]);

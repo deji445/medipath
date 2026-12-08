@@ -1016,7 +1016,7 @@ onBeforeUnmount(() => {
                                         required
                                         autocomplete="tel"
                                         inputmode="tel"
-                                        placeholder="024 123 4567"
+                                        placeholder="+233"
                                         class="h-12 border-(--home-line) bg-(--home-surface) text-base md:text-base"
                                         :aria-invalid="
                                             Boolean(errors.phone_number)

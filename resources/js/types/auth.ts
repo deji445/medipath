@@ -13,4 +13,10 @@ export type User = {
 
 export type Auth = {
     user: User;
+    hospital: {
+        id: string;
+        name: string;
+        initials: string;
+        color: string;
+    } | null;
 };
