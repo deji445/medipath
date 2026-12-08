@@ -52,7 +52,11 @@ export type Admission = {
 
 const props = defineProps<{ admission: Admission; processing?: boolean }>();
 defineEmits<{ action: [status: 'ACKNOWLEDGED' | 'IN_TRIAGE' | 'CLOSED'] }>();
-const injuryLocation = computed(() => externalInjuryLocation(props.admission.mainConcern));
+const injuryLocation = computed(() =>
+    ['MALE', 'FEMALE'].includes(props.admission.patient.sexAtBirth?.toUpperCase() ?? '')
+        ? externalInjuryLocation(props.admission.mainConcern)
+        : null,
+);
 
 const nextAction = computed(() => {
     if (props.admission.status === 'RECEIVED')
@@ -187,9 +191,8 @@ function vitalEntries(value: unknown): Array<[string, string]> {
             </div>
         </header>
 
-        <div class="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+        <div class="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">
             <div class="grid gap-4" :class="injuryLocation ? 'grid-cols-[minmax(0,1fr)_118px]' : ''">
-            <div class="min-w-0 space-y-6">
             <section>
                 <h3 class="text-xs font-semibold tracking-wide text-slate-600 uppercase">Patient summary</h3>
                 <p class="mt-2 text-sm leading-6 text-slate-700">
@@ -197,10 +200,17 @@ function vitalEntries(value: unknown): Array<[string, string]> {
                 </p>
                 <p class="mt-2 text-xs text-slate-600">Suggested action: {{ words(admission.recommendedAction) }}</p>
             </section>
+            <BodyLocationFigure
+                v-if="injuryLocation"
+                :concern="admission.mainConcern"
+                :sex-at-birth="admission.patient.sexAtBirth"
+                class="self-start"
+            />
+            </div>
 
             <section
                 v-if="admission.redFlags.length"
-                class="border-l border-red-500 pl-4"
+                class="min-w-0 border-l border-red-500 pl-4"
             >
                 <div class="flex items-center gap-2 text-red-700">
                     <AlertTriangle class="size-4" aria-hidden="true" />
@@ -212,7 +222,7 @@ function vitalEntries(value: unknown): Array<[string, string]> {
                     <li
                         v-for="flag in admission.redFlags"
                         :key="itemText(flag)"
-                        class="break-all"
+                        class="break-words [overflow-wrap:anywhere]"
                     >
                         {{ itemText(flag) }}
                     </li>
@@ -400,14 +410,6 @@ function vitalEntries(value: unknown): Array<[string, string]> {
                     </div>
                 </div>
             </section>
-            </div>
-            <BodyLocationFigure
-                v-if="injuryLocation"
-                :concern="admission.mainConcern"
-                :sex-at-birth="admission.patient.sexAtBirth"
-                class="self-start"
-            />
-            </div>
         </div>
 
     </article>
