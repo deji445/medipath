@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
     ArrowLeft,
     ArrowUpRight,
@@ -55,6 +55,7 @@ defineOptions({
 
 const selected = computed(() => props.detail ? props.hospitals[0] ?? null : null);
 const createOpen = ref(false);
+const switchingToHospital = ref(false);
 const hospitalSearch = ref('');
 const advancedDetails = ref<HTMLDetailsElement | null>(null);
 const selectedDisplayName = computed(
@@ -186,6 +187,16 @@ function discardChanges(): void {
     editForm.clearErrors();
 }
 
+function switchToHospital(): void {
+    if (!selected.value || switchingToHospital.value) return;
+    if (editForm.isDirty && !window.confirm('You have unsaved changes. Leave this page and open the hospital staff login?')) return;
+
+    switchingToHospital.value = true;
+    router.post(`/logout?portal=hospital&hospital=${encodeURIComponent(selected.value.slug)}`, {}, {
+        onFinish: () => { switchingToHospital.value = false; },
+    });
+}
+
 function capabilityLabel(value: Hospital['capability']): string {
     return value === 'ER_CAPABLE' ? 'Emergency capable' : 'Clinic only';
 }
@@ -230,7 +241,7 @@ function capabilityLabel(value: Hospital['capability']): string {
 
             <section v-if="detail && selected && staffAccessNotice" class="mt-7 rounded-xl border border-sky-200 bg-sky-50 p-5 text-sm leading-6 text-slate-800" role="status">
                 <h2 class="font-semibold text-slate-950">Hospital staff use a separate sign-in</h2>
-                <p class="mt-1">You are signed in as a MediPath platform admin. {{ needsInitialAdmin ? 'Create this hospital’s first demo administrator below.' : 'Use a hospital staff account.' }} Then open <span class="font-semibold">{{ `/hospitals/${selected.slug}` }}</span> in a private window and sign in there. The hospital workspace shows only this hospital’s submissions.</p>
+                <p class="mt-1">You are signed in as a MediPath platform admin. {{ needsInitialAdmin ? 'Create this hospital’s first demo administrator below.' : 'Use a hospital staff account.' }} The staff login link below signs you out of this workspace and opens this hospital’s sign-in.</p>
             </section>
 
             <section
@@ -594,14 +605,13 @@ function capabilityLabel(value: Hospital['capability']): string {
                             <p class="font-medium text-slate-950">Hospital staff login</p>
                             <a
                                 :href="`https://medipath-production-gmjanf.laravel.cloud/hospitals/${selected.slug}`"
-                                target="_blank"
-                                rel="noopener noreferrer"
                                 class="inline-flex max-w-full items-center gap-1 font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                                @click.prevent="switchToHospital"
                             >
                                 <span class="min-w-0 break-all">{{ `https://medipath-production-gmjanf.laravel.cloud/hospitals/${selected.slug}` }}</span>
                                 <ArrowUpRight class="size-4 shrink-0" aria-hidden="true" />
                             </a>
-                            <p class="mt-1 text-slate-600">Already signed in as platform admin? Open this link in a private window to sign in as hospital staff.</p>
+                            <p class="mt-1 text-slate-600">Selecting this link signs you out of platform admin and opens this hospital’s staff login.</p>
                         </div>
                     </div>
                     <div class="flex-1">

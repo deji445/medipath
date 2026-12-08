@@ -20,6 +20,7 @@ defineProps<{
     portal?: 'hospital' | 'platform';
     canResetPassword?: boolean;
     hospitals?: { id: string; name: string; initials: string }[];
+    selectedHospitalId?: string | null;
 }>();
 </script>
 
@@ -65,8 +66,8 @@ defineProps<{
                     :tabindex="2"
                     class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                    <option value="" disabled selected>Select your hospital</option>
-                    <option v-for="hospital in hospitals" :key="hospital.id" :value="hospital.id">
+                    <option value="" disabled :selected="!selectedHospitalId">Select your hospital</option>
+                    <option v-for="hospital in hospitals" :key="hospital.id" :value="hospital.id" :selected="hospital.id === selectedHospitalId">
                         {{ hospital.name }} ({{ hospital.initials }})
                     </option>
                 </select>

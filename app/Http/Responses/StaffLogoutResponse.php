@@ -15,7 +15,9 @@ class StaffLogoutResponse implements LogoutResponse
 
         return match ($request->query('portal')) {
             'platform' => to_route('platform.login'),
-            'hospital' => to_route('hospital.login'),
+            'hospital' => to_route('hospital.login', $request->query('hospital')
+                ? ['hospital' => $request->query('hospital')]
+                : []),
             default => to_route('home'),
         };
     }

@@ -51,16 +51,18 @@ class WorkspaceEntryController extends Controller
             return to_route('dashboard');
         }
 
+        $hospitals = $portal === 'hospital'
+            ? Hospital::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug'])
+            : collect();
+
         return Inertia::render('auth/Login', [
             'portal' => $portal,
-            'hospitals' => $portal === 'hospital'
-                ? Hospital::query()->where('is_active', true)->orderBy('name')->get(['id', 'name'])
-                    ->map(fn (Hospital $hospital): array => [
-                        'id' => $hospital->id,
-                        'name' => $hospital->name,
-                        'initials' => $hospital->initials(),
-                    ])
-                : [],
+            'hospitals' => $hospitals->map(fn (Hospital $hospital): array => [
+                'id' => $hospital->id,
+                'name' => $hospital->name,
+                'initials' => $hospital->initials(),
+            ]),
+            'selectedHospitalId' => $hospitals->firstWhere('slug', $request->query('hospital'))?->id,
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
         ]);

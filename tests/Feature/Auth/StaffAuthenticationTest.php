@@ -185,6 +185,24 @@ class StaffAuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_switching_from_platform_admin_opens_the_selected_hospital_login(): void
+    {
+        $hospital = $this->createHospital('Adabraka Polyclinic');
+        $staff = $this->createStaffUser(isActive: true);
+
+        $this->actingAs($staff)
+            ->post('/logout?portal=hospital&hospital='.$hospital->slug)
+            ->assertRedirect('/hospital/login?hospital='.$hospital->slug);
+
+        $this->assertGuest();
+        $this->get('/hospital/login?hospital='.$hospital->slug)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('auth/Login')
+                ->where('portal', 'hospital')
+                ->where('selectedHospitalId', $hospital->id));
+    }
+
     public function test_hospital_staff_logout_returns_to_hospital_login(): void
     {
         $staff = $this->createStaffUser(isActive: true);
