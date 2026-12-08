@@ -44,9 +44,6 @@ defineProps<{
             </Link>
 
             <div v-if="isPlatform" class="my-auto max-w-xl py-16">
-                <div class="mb-9 flex size-14 items-center justify-center rounded-xl border border-[#32607d] bg-[#123854] text-[#8acbde]">
-                    <Network class="size-7" aria-hidden="true" />
-                </div>
                 <h2 class="text-4xl leading-tight font-semibold tracking-[-0.03em] text-white xl:text-5xl">
                     One view across the hospital network.
                 </h2>
@@ -147,18 +144,21 @@ defineProps<{
                     :class="isPlatform ? 'border-[#cbd9e5] shadow-[0_24px_70px_-40px_rgba(18,59,94,0.35)]' : 'border-slate-200 shadow-[0_24px_70px_-40px_rgba(25,85,71,0.4)]'"
                 >
                     <div class="mb-8">
-                        <div
-                            class="mb-5 flex size-11 items-center justify-center rounded-xl"
-                            :class="isPlatform ? 'bg-[#e7f0f7] text-[#174d75]' : 'bg-teal-50 text-teal-700'"
-                        >
-                            <Network v-if="isPlatform" class="size-5" aria-hidden="true" />
-                            <ShieldCheck v-else class="size-5" aria-hidden="true" />
+                        <div :class="isPlatform ? 'flex items-center gap-3' : ''">
+                            <div
+                                class="flex size-11 shrink-0 items-center justify-center rounded-xl"
+                                :class="isPlatform ? 'bg-[#e7f0f7] text-[#174d75]' : 'mb-5 bg-teal-50 text-teal-700'"
+                            >
+                                <Network v-if="isPlatform" class="size-5" aria-hidden="true" />
+                                <ShieldCheck v-else class="size-5" aria-hidden="true" />
+                            </div>
+                            <h1
+                                class="leading-tight font-semibold tracking-tight text-slate-950"
+                                :class="isPlatform ? 'text-lg sm:text-2xl' : 'text-3xl'"
+                            >
+                                {{ title }}
+                            </h1>
                         </div>
-                        <h1
-                            class="text-3xl leading-tight font-semibold tracking-tight text-slate-950"
-                        >
-                            {{ title }}
-                        </h1>
                         <p class="mt-3 text-sm leading-6 text-slate-500">
                             {{ description }}
                         </p>

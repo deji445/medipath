@@ -89,6 +89,7 @@ defineProps<{
             <Button
                 type="submit"
                 class="mt-4 w-full"
+                :class="portal === 'platform' ? 'platform-login-button' : ''"
                 :tabindex="portal === 'hospital' ? 4 : 3"
                 :disabled="processing"
                 data-test="login-button"
@@ -105,3 +106,22 @@ defineProps<{
         </div>
     </Form>
 </template>
+
+<style scoped>
+.platform-login-button {
+    background-color: #174d75;
+}
+
+.platform-login-button:hover {
+    background-color: #103b5b;
+}
+
+.platform-login-button:active {
+    background-color: #0b2c45;
+}
+
+.platform-login-button:focus-visible {
+    border-color: #174d75;
+    --tw-ring-color: rgb(23 77 117 / 0.3);
+}
+</style>
