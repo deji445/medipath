@@ -96,7 +96,7 @@ function dateTime(value?: string | null): string {
                 {{
                     hospital.isLivePartner
                         ? 'Intake sent to'
-                        : 'Demo intake saved for'
+                        : 'Intake saved for'
                 }}
                 {{ hospital.name }}
             </h1>

@@ -5,6 +5,7 @@ import {
     CheckCircle2,
     Clock3,
     HeartPulse,
+    MapPin,
     ShieldCheck,
     UserRound,
 } from '@lucide/vue';
@@ -35,8 +36,8 @@ export type Admission = {
     vitals: { manual: unknown; wearable: unknown };
     location: {
         manual: string | null;
-        latitude: string | null;
-        longitude: string | null;
+        latitude: string | number | null;
+        longitude: string | number | null;
     };
     respondent: {
         fillingAs: string | null;
@@ -55,6 +56,28 @@ const nextAction = computed(() => {
     if (props.admission.status === 'ACKNOWLEDGED')
         return { label: 'Start triage', status: 'IN_TRIAGE' as const };
     return null;
+});
+
+const reportedCoordinates = computed(() => {
+    const latitude = Number(props.admission.location.latitude);
+    const longitude = Number(props.admission.location.longitude);
+
+    if (
+        props.admission.location.latitude == null ||
+        props.admission.location.longitude == null ||
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        Math.abs(latitude) > 90 ||
+        Math.abs(longitude) > 180
+    ) return null;
+
+    return { latitude, longitude };
+});
+
+const locationMapUrl = computed(() => {
+    if (!reportedCoordinates.value) return null;
+    const { latitude, longitude } = reportedCoordinates.value;
+    return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
 });
 
 function words(value: string): string {
@@ -305,19 +328,29 @@ function vitalEntries(value: unknown): Array<[string, string]> {
             <section
                 v-if="
                     admission.location.manual ||
+                    reportedCoordinates ||
                     admission.respondent.fillingAs !== 'SELF'
                 "
                 class="grid gap-5 border-t border-slate-200 pt-5 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2"
             >
-                <div v-if="admission.location.manual">
+                <div v-if="admission.location.manual || reportedCoordinates">
                     <p
                         class="text-xs font-semibold tracking-wide text-slate-500 uppercase"
                     >
-                        Supplied location
+                        Patient location at intake
                     </p>
-                    <p class="mt-2 text-sm text-slate-800">
+                    <p v-if="admission.location.manual" class="mt-2 text-sm text-slate-800">
                         {{ admission.location.manual }}
                     </p>
+                    <div v-if="reportedCoordinates" class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                        <span class="text-slate-600">{{ admission.location.manual ? 'Approximate map pin' : 'Shared location pin' }}</span>
+                        <a
+                            :href="locationMapUrl ?? undefined"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1 font-semibold text-teal-800 underline-offset-2 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-teal-700"
+                        ><MapPin class="size-4" aria-hidden="true" />View on map</a>
+                    </div>
                 </div>
                 <div v-if="admission.respondent.fillingAs !== 'SELF'">
                     <p
