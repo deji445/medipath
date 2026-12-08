@@ -208,10 +208,11 @@ function vitalEntries(value: unknown): Array<[string, string]> {
                         Deterministic red flags
                     </h3>
                 </div>
-                <ul class="mt-2 space-y-1.5 text-sm text-slate-700">
+                <ul class="mt-2 min-w-0 space-y-1.5 text-sm text-slate-700">
                     <li
                         v-for="flag in admission.redFlags"
                         :key="itemText(flag)"
+                        class="break-all"
                     >
                         {{ itemText(flag) }}
                     </li>
