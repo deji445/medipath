@@ -590,7 +590,19 @@ function capabilityLabel(value: Hospital['capability']): string {
                             <p><strong class="block text-xl tabular-nums text-slate-950">{{ selected.submissionCount }}</strong><span class="text-slate-600">Intake records</span></p>
                             <p><strong class="block text-sm font-semibold text-slate-950">{{ selected.isActive ? 'Active' : 'Inactive' }}</strong><span class="text-slate-600">Tenant status</span></p>
                         </div>
-                        <p class="text-sm leading-6 text-slate-700">Staff entry: <span class="font-semibold text-slate-950">{{ `/hospitals/${selected.slug}` }}</span>. A staff account opens this tenant’s admissions dashboard, separate from the platform admin page.</p>
+                        <div class="text-sm leading-6 text-slate-700">
+                            <p class="font-medium text-slate-950">Hospital staff login</p>
+                            <a
+                                :href="`https://medipath-production-gmjanf.laravel.cloud/hospitals/${selected.slug}`"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex max-w-full items-center gap-1 font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                            >
+                                <span class="min-w-0 break-all">{{ `https://medipath-production-gmjanf.laravel.cloud/hospitals/${selected.slug}` }}</span>
+                                <ArrowUpRight class="size-4 shrink-0" aria-hidden="true" />
+                            </a>
+                            <p class="mt-1 text-slate-600">Already signed in as platform admin? Open this link in a private window to sign in as hospital staff.</p>
+                        </div>
                     </div>
                     <div class="flex-1">
                         <fieldset
