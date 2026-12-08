@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Form, Head, Link, usePage } from '@inertiajs/vue3';
 import { gsap } from 'gsap';
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
 import { MorphSVGPlugin } from 'gsap/MorphSVGPlugin';
@@ -23,6 +23,7 @@ import {
     Siren,
     Volume2,
     VolumeX,
+    X,
 } from '@lucide/vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { useAppearance } from '@/composables/useAppearance';
@@ -114,19 +115,9 @@ const isListening = ref(false);
 const speechInputStatus = ref('');
 const speakingMessageIndex = ref<number | null>(null);
 const emergencyPhone = ref(props.emergencyContact.phone);
+const emergencyPromptVisible = ref(false);
 function showEmergencyPrompt(): void {
-    toast.warning(`Call ${emergencyPhone.value} now`, {
-        description: 'If someone is in immediate danger, call emergency services before using MediPath.',
-        duration: Infinity,
-        action: {
-            label: `Call ${emergencyPhone.value}`,
-            onClick: () => { window.location.href = `tel:${emergencyPhone.value}`; },
-        },
-        cancel: {
-            label: 'Find care',
-            onClick: () => router.visit('/emergency'),
-        },
-    });
+    emergencyPromptVisible.value = true;
 }
 const isTwiLocale = computed(() => page.props.localization.current === 'tw');
 const speechInputSupported = computed(
@@ -840,6 +831,54 @@ onBeforeUnmount(() => {
         class="home-page min-h-screen bg-(--home-canvas) text-(--home-ink)"
     >
         <Toaster position="top-center" />
+        <Transition name="emergency-prompt">
+            <section
+                v-if="emergencyPromptVisible"
+                class="emergency-prompt fixed top-4 left-1/2 z-60 w-[min(calc(100vw-2rem),27rem)] -translate-x-1/2 overflow-hidden rounded-2xl bg-(--home-surface) text-(--home-ink) shadow-[0_18px_48px_-18px_rgba(23,58,51,0.4)] sm:top-6"
+                role="alertdialog"
+                aria-labelledby="emergency-prompt-title"
+                aria-describedby="emergency-prompt-description"
+                @keydown.esc.window="emergencyPromptVisible = false"
+            >
+                <div class="flex items-center gap-3 bg-[#ad3145] px-5 py-4 text-white">
+                    <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+                        <Siren class="size-5" aria-hidden="true" />
+                    </span>
+                    <h2 id="emergency-prompt-title" class="flex-1 text-base font-semibold tracking-[-0.02em]">
+                        Emergency help
+                    </h2>
+                    <button
+                        type="button"
+                        class="flex size-9 shrink-0 items-center justify-center rounded-lg text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        aria-label="Dismiss emergency prompt"
+                        @click="emergencyPromptVisible = false"
+                    >
+                        <X class="size-4" aria-hidden="true" />
+                    </button>
+                </div>
+                <div class="px-5 pt-5 pb-5">
+                    <p id="emergency-prompt-description" class="text-sm leading-6 text-(--home-muted)">
+                        If someone may be in immediate danger, call emergency services before using MediPath.
+                    </p>
+                    <div class="mt-5 grid grid-cols-2 gap-2.5">
+                        <a
+                            :href="`tel:${emergencyPhone}`"
+                            class="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#ad3145] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#8a2637] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ad3145]"
+                        >
+                            <PhoneCall class="size-4" aria-hidden="true" />
+                            Call {{ emergencyPhone }} now
+                        </a>
+                        <Link
+                            href="/emergency"
+                            class="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg border border-(--home-line) px-3 text-center text-sm font-semibold text-(--home-ink) transition-colors hover:bg-(--home-soft) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--home-accent)"
+                        >
+                            Find nearby care
+                            <ArrowRight class="size-4 shrink-0" aria-hidden="true" />
+                        </Link>
+                    </div>
+                </div>
+            </section>
+        </Transition>
         <header
             class="relative z-30 border-b border-(--home-line) bg-(--home-header) backdrop-blur-sm"
         >
@@ -1899,6 +1938,28 @@ onBeforeUnmount(() => {
 
 .dark .home-page {
     color-scheme: dark;
+}
+
+.emergency-prompt {
+    border: 1px solid var(--home-line);
+}
+
+.emergency-prompt-enter-active,
+.emergency-prompt-leave-active {
+    transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.emergency-prompt-enter-from,
+.emergency-prompt-leave-to {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .emergency-prompt-enter-active,
+    .emergency-prompt-leave-active {
+        transition: none;
+    }
 }
 
 .home-page :deep(input[data-slot='input']) {

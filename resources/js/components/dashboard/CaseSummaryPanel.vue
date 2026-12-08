@@ -12,7 +12,7 @@ import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
 import BodyLocationFigure from '@/components/dashboard/BodyLocationFigure.vue';
 import BodyLocationDetail from '@/components/dashboard/BodyLocationDetail.vue';
-import { externalInjuryLocation } from '@/lib/external-injury-location';
+import { externalInjuryDetail, externalInjuryLocation } from '@/lib/external-injury-location';
 
 export type Admission = {
     id: string;
@@ -58,6 +58,10 @@ const injuryLocation = computed(() =>
         ? externalInjuryLocation(props.admission.mainConcern)
         : null,
 );
+const headOrFaceDetail = computed(() => {
+    const detail = externalInjuryDetail(props.admission.mainConcern);
+    return detail?.area === 'Head' || detail?.area === 'Face' ? detail : null;
+});
 
 const nextAction = computed(() => {
     if (props.admission.status === 'RECEIVED')
@@ -191,7 +195,7 @@ function vitalEntries(value: unknown): Array<[string, string]> {
         </header>
 
         <div class="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">
-            <div class="grid gap-4" :class="injuryLocation ? 'grid-cols-[minmax(0,1fr)_118px]' : ''">
+            <div class="grid gap-4" :class="headOrFaceDetail ? 'grid-cols-[minmax(0,1fr)_150px]' : injuryLocation ? 'grid-cols-[minmax(0,1fr)_118px]' : ''">
             <section>
                 <h3 class="text-xs font-semibold tracking-wide text-slate-600 uppercase">Patient summary</h3>
                 <p class="mt-2 text-sm leading-6 text-slate-700">
@@ -200,14 +204,15 @@ function vitalEntries(value: unknown): Array<[string, string]> {
                 <p class="mt-2 text-xs text-slate-600">Suggested action: {{ words(admission.recommendedAction) }}</p>
             </section>
             <BodyLocationFigure
-                v-if="injuryLocation"
+                v-if="injuryLocation && !headOrFaceDetail"
                 :concern="admission.mainConcern"
                 :sex-at-birth="admission.patient.sexAtBirth"
                 class="self-start"
             />
+            <BodyLocationDetail v-if="headOrFaceDetail" :concern="admission.mainConcern" inline />
             </div>
 
-            <BodyLocationDetail v-if="injuryLocation" :concern="admission.mainConcern" />
+            <BodyLocationDetail v-if="injuryLocation && !headOrFaceDetail" :concern="admission.mainConcern" />
 
             <section
                 v-if="admission.redFlags.length"

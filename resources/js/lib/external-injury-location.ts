@@ -32,7 +32,7 @@ const regions = [
 
 const traumaLanguage = /\b(broken|broke|fractur(?:e|ed)|bleed(?:ing|s)?|bloody|cut|cuts|wound(?:ed)?|burn(?:ed|t|ing)?|bruis(?:e|ed)|injur(?:y|ed)|stab(?:bed)?|shot|gunshot|punctur(?:e|ed)|amputat(?:ed|ion)|severed|dislocat(?:ed|ion)|sprain(?:ed)?|hit|struck|crush(?:ed)?)\b/i;
 const localizedPainLanguage = /\b(hurt(?:s|ing)?|pain(?:ful)?|ach(?:e|es|ing)|sore(?:ness)?)\b/i;
-const visiblePainRegions = new Set(['Eye', 'Ear', 'Nose', 'Shoulder', 'Arm', 'Hand', 'Hip', 'Leg', 'Knee', 'Foot']);
+const visiblePainRegions = new Set(['Eye', 'Ear', 'Nose', 'Shoulder', 'Arm', 'Hand', 'Chest', 'Hip', 'Leg', 'Knee', 'Foot']);
 
 export function externalInjuryLocation(concern: string): ExternalInjuryLocation | null {
     const matches = regions.filter((region) => region.pattern.test(concern));
@@ -47,6 +47,8 @@ export function externalInjuryLocation(concern: string): ExternalInjuryLocation 
         ? [region.left]
         : side === 'right'
           ? [region.right]
+          : region.label === 'Chest'
+            ? [[60, 130]]
           : region.left[0] === region.right[0] && region.left[1] === region.right[1]
             ? [region.left]
             : [region.left, region.right];
@@ -65,10 +67,10 @@ export function externalInjuryDetail(concern: string): ExternalInjuryDetail | nu
     const area = location.label.replace(/^(Left|Right) /, '');
     if (['Eye', 'Ear', 'Nose'].includes(area)) {
         const facePoints = area === 'Eye'
-            ? [{ x: 84, y: 66 }, { x: 45, y: 66 }]
+            ? [{ x: 85, y: 74 }, { x: 40, y: 74 }]
             : area === 'Ear'
-              ? [{ x: 114, y: 79 }, { x: 14, y: 79 }]
-              : [{ x: 65, y: 91 }];
+              ? [{ x: 113, y: 86 }, { x: 13, y: 86 }]
+              : [{ x: 63, y: 98 }];
         const points = location.side === 'unspecified' || area === 'Nose'
             ? facePoints
             : [facePoints[location.side === 'left' ? 0 : 1]];
@@ -77,8 +79,8 @@ export function externalInjuryDetail(concern: string): ExternalInjuryDetail | nu
             area: 'Face',
             image: '/images/face-detail-reference.jpg',
             width: 284,
-            height: 360,
-            viewBox: '0 0 142 180',
+            height: 350,
+            viewBox: '0 0 142 175',
             part: area,
             points,
         };

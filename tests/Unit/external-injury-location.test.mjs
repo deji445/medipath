@@ -13,6 +13,7 @@ test('shows a reported limb or eye area for localized pain without implying trau
     assert.equal(externalInjuryLocation('my leg hurts')?.label, 'Leg');
     assert.equal(externalInjuryLocation('my eyes have been hurting for 3 weeks')?.label, 'Eye');
     assert.equal(externalInjuryLocation('my left ankle is sore')?.label, 'Left Foot');
+    assert.deepEqual(externalInjuryLocation('my chest hurts')?.points, [{ x: 60, y: 130 }]);
 });
 
 test('uses patient left and right rather than viewer left and right', () => {
@@ -25,7 +26,6 @@ test('uses patient left and right rather than viewer left and right', () => {
 
 test('does not present an injury marker for internal pain or multiple uncertain sites', () => {
     assert.equal(externalInjuryLocation('my stomach hurts'), null);
-    assert.equal(externalInjuryLocation('chest pain'), null);
     assert.equal(externalInjuryLocation('my arm and leg were cut'), null);
 });
 
@@ -47,4 +47,5 @@ test('face close-up respects the patient-reported side', () => {
     assert.equal(left?.points.length, 1);
     assert.ok(left.points[0].x > right.points[0].x);
     assert.equal(both?.points.length, 2);
+    assert.deepEqual(both?.points.map((point) => point.y), [74, 74]);
 });
