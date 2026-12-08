@@ -1041,12 +1041,6 @@ onBeforeUnmount(() => {
                                 class="mt-2"
                                 :message="errors.phone_number"
                             />
-                            <p
-                                class="mt-3 text-xs leading-5 text-(--home-muted)"
-                            >
-                                Demo environment. Use dummy patient information
-                                only.
-                            </p>
                         </Form>
 
                         <div class="mt-4 border-t border-(--home-line) pt-4">

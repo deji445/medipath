@@ -392,10 +392,6 @@ function removeMedication(index: number) {
                                     class="h-12 text-base md:text-base"
                                     :aria-invalid="Boolean(errors.phone_number)"
                                 />
-                                <p class="text-sm text-slate-500">
-                                    Demo environment. Use dummy patient
-                                    information only.
-                                </p>
                                 <InputError :message="errors.phone_number" />
                             </div>
                             <Button

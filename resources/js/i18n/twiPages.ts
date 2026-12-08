@@ -211,8 +211,6 @@ export const twiPageTranslations: Record<string, string> = {
         'Kyerɛw Ghana telefon nɔma. Yɛde bɛhwehwɛ ɔyarefo nhwɛso profile no nko ara.',
     'Used only to find your profile. Nothing is shared without your consent.':
         'Yɛde hwehwɛ wo profile no nko ara. Wɔrenkyɛ biribiara a woampene so.',
-    'Demo environment. Use dummy patient information only.':
-        'Nhwɛso beae. Fa ayarefo ho nsɛm a ɛnyɛ nokware nko ara.',
     'Looking up patient profile': 'Yɛrehwehwɛ ɔyarefo profile no',
     'Checking this number against saved patient records.':
         'Yɛde nɔma yi rehwehwɛ ɔyarefo nsɛm a wɔakora.',
