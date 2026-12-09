@@ -205,6 +205,20 @@ class PatientIntakeTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_delayed_first_sms_code_remains_valid_after_one_resend(): void
+    {
+        config()->set('medipath.phone_verification.demo_code', null);
+
+        $this->post('/intake/lookup', ['phone_number' => '0241234567'])
+            ->assertRedirect('/intake/verify-phone');
+        $firstCode = session('intake.demo_verification_code');
+
+        CarbonImmutable::setTestNow('2026-10-04 12:01:01');
+        $this->post('/intake/verify-phone/resend')->assertRedirect();
+        $this->post('/intake/verify-phone', ['code' => $firstCode])
+            ->assertSessionHasNoErrors();
+    }
+
     public function test_chat_handoff_survives_phone_lookup_and_prefills_the_visit_concern(): void
     {
         $handoff = [

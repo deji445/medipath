@@ -322,6 +322,10 @@ class PatientIntakeController extends Controller
         $issued = $verification->issue($challenge['phone'],
             $request->session()->has('intake.tracking_reference')
             || $request->session()->has('intake.recover_submissions'));
+        if (! $verification->isExpired($challenge)) {
+            $issued['challenge']['previous_code_hash'] = $challenge['code_hash'];
+            $issued['challenge']['previous_expires_at'] = $challenge['expires_at'];
+        }
         $request->session()->put('intake.pending_phone_verification', $issued['challenge']);
 
         $request->session()->forget('intake.demo_verification_code');

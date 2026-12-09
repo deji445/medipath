@@ -64,6 +64,16 @@ class PhoneVerificationService
     {
         $hash = $challenge['code_hash'] ?? null;
 
-        return is_string($hash) && Hash::check($code, $hash);
+        if (is_string($hash) && Hash::check($code, $hash)) {
+            return true;
+        }
+
+        $previousHash = $challenge['previous_code_hash'] ?? null;
+        $previousExpiry = $challenge['previous_expires_at'] ?? null;
+
+        return is_string($previousHash)
+            && is_string($previousExpiry)
+            && CarbonImmutable::parse($previousExpiry)->isFuture()
+            && Hash::check($code, $previousHash);
     }
 }
