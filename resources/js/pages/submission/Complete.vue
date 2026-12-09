@@ -65,6 +65,30 @@ const canTrackAcknowledgement = computed(
 );
 const isWaiting = computed(() => props.submission.status === 'RECEIVED');
 const refreshing = ref(false);
+const requestingAmbulance = ref(false);
+const ambulanceLocationNote = ref('');
+function requestAmbulance() {
+    if (requestingAmbulance.value) return;
+    requestingAmbulance.value = true;
+    const submit = (coordinates: { latitude?: number; longitude?: number } = {}) => {
+        router.post('/intake/submission/ambulance-request', coordinates, {
+            onFinish: () => (requestingAmbulance.value = false),
+        });
+    };
+    if (!navigator.geolocation) {
+        ambulanceLocationNote.value = 'Location unavailable. The map will not guess your position.';
+        submit();
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(
+        (position) => submit({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
+        () => {
+            ambulanceLocationNote.value = 'Location was not shared. The map will not guess your position.';
+            submit();
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 },
+    );
+}
 function refreshStatus() {
     router.reload({
         only: ['submission', 'hospital', 'transport'],
@@ -322,28 +346,27 @@ function dateTime(value?: string | null): string {
                 aria-label="Next actions"
                 class="mt-7 flex flex-col gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:flex-wrap"
             >
-                <Form
+                  <div
                     v-if="showJourney && !transport"
-                    action="/intake/submission/ambulance-request"
-                    method="post"
-                    v-slot="{ processing }"
                     class="w-full sm:w-auto"
                 >
                     <Button
-                        type="submit"
+                          type="button"
                         size="lg"
                         class="w-full sm:w-auto"
-                        :disabled="processing"
+                          :disabled="requestingAmbulance"
+                          @click="requestAmbulance"
                     >
                         <Ambulance class="size-4" aria-hidden="true" />
-                        {{ processing ? 'Requesting…' : 'Request ambulance' }}
+                        {{ requestingAmbulance ? 'Checking location…' : 'Request ambulance' }}
                         <ArrowRight
-                            v-if="!processing"
+                              v-if="!requestingAmbulance"
                             class="size-4"
                             aria-hidden="true"
                         />
                     </Button>
-                </Form>
+                      <p v-if="ambulanceLocationNote" class="mt-2 text-sm text-slate-600" role="status">{{ ambulanceLocationNote }}</p>
+                  </div>
                 <Button v-if="showJourney && transport" as-child size="lg"
                     ><Link href="/intake/submission/ambulance-demo"
                         >Track ambulance</Link

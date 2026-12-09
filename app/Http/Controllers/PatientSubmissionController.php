@@ -225,6 +225,17 @@ class PatientSubmissionController extends Controller
             return to_route('submission.review');
         }
 
+        $location = $request->validate([
+            'latitude' => 'nullable|numeric|between:-90,90|required_with:longitude',
+            'longitude' => 'nullable|numeric|between:-180,180|required_with:latitude',
+        ]);
+        if (isset($location['latitude'], $location['longitude'])) {
+            $visit->update(['latitude' => $location['latitude'], 'longitude' => $location['longitude']]);
+        } else {
+            // An earlier intake location may no longer be where the patient is waiting.
+            $visit->update(['latitude' => null, 'longitude' => null]);
+        }
+
         DB::transaction(function () use ($submission): void {
             HospitalSubmission::whereKey($submission->id)->lockForUpdate()->firstOrFail();
             AmbulanceRequest::firstOrCreate(['submission_id' => $submission->id], [

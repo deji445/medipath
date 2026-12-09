@@ -346,8 +346,7 @@ class HospitalSubmissionFlowTest extends TestCase
                 ->where('plan.usesEstimatedLocation', true)
                 ->where('plan.hospitalCoordinates.latitude', 5.556)
                 ->where('plan.hospitalCoordinates.longitude', -0.1969)
-                ->where('plan.patientCoordinates.latitude', 5.591)
-                ->where('plan.patientCoordinates.longitude', -0.1519)
+                ->where('plan.patientCoordinates', null)
                 ->where('emergencyContact.phone', '112'));
     }
 
@@ -365,6 +364,22 @@ class HospitalSubmissionFlowTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('ambulanceRequest.status', 'REQUESTED')
                 ->where('ambulanceRequest.requestedAt', fn ($value) => is_string($value)));
+    }
+
+    public function test_ambulance_request_uses_fresh_shared_coordinates_instead_of_a_guessed_map_point(): void
+    {
+        $this->withSession($this->visitSession())
+            ->post(route('submission.store'), ['share_consent' => '1']);
+
+        $this->post(route('submission.ambulance-request'), [
+            'latitude' => 5.603717,
+            'longitude' => -0.186964,
+        ])->assertRedirect(route('submission.ambulance-demo'));
+
+        $this->get(route('submission.ambulance-demo'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('plan.patientCoordinates.latitude', 5.603717)
+                ->where('plan.patientCoordinates.longitude', -0.186964));
     }
 
     public function test_a_walk_in_visit_is_submitted_with_the_walk_in_arrival_type(): void

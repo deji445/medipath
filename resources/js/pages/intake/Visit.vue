@@ -141,9 +141,9 @@ const useCurrentLocation = () => {
                 'Location was not shared. Enter your area or landmark instead.';
         },
         {
-            enableHighAccuracy: false,
+            enableHighAccuracy: true,
             timeout: 10000,
-            maximumAge: 300000,
+            maximumAge: 0,
         },
     );
 };

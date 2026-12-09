@@ -30,7 +30,7 @@ const props = defineProps<{
         demoDurationSeconds: number;
         patientLocation: string;
         hospitalCoordinates: Coordinates;
-        patientCoordinates: Coordinates;
+        patientCoordinates: Coordinates | null;
     };
     emergencyContact: { label: string; phone: string };
     ambulanceRequest?: {
@@ -121,6 +121,7 @@ const etaLabel = computed(() => {
         return props.ambulanceRequest.etaMinutes
             ? `Dispatcher estimate: ${props.ambulanceRequest.etaMinutes} min`
             : 'No arrival estimate yet';
+    if (!props.plan.patientCoordinates) return 'Patient location unavailable';
     if (progress.value >= 100) return 'Journey complete';
     return progress.value < 50
         ? `${remainingMinutes.value} min to patient`
@@ -139,6 +140,7 @@ function currentPosition(): [number, number] {
         props.plan.hospitalCoordinates.latitude,
         props.plan.hospitalCoordinates.longitude,
     ];
+    if (!props.plan.patientCoordinates) return hospital;
     const patient: [number, number] = [
         props.plan.patientCoordinates.latitude,
         props.plan.patientCoordinates.longitude,
@@ -193,6 +195,10 @@ function restartDemo(): void {
 }
 function showWholeRoute(): void {
     if (!map) return;
+    if (!props.plan.patientCoordinates) {
+        map.setView([props.plan.hospitalCoordinates.latitude, props.plan.hospitalCoordinates.longitude], 13);
+        return;
+    }
     map.fitBounds(
         [
             [
@@ -216,10 +222,9 @@ onMounted(async () => {
         props.plan.hospitalCoordinates.latitude,
         props.plan.hospitalCoordinates.longitude,
     ];
-    const patient: [number, number] = [
-        props.plan.patientCoordinates.latitude,
-        props.plan.patientCoordinates.longitude,
-    ];
+    const patient: [number, number] | null = props.plan.patientCoordinates
+        ? [props.plan.patientCoordinates.latitude, props.plan.patientCoordinates.longitude]
+        : null;
     map = L.map(mapCanvas.value, {
         zoomControl: true,
         attributionControl: true,
@@ -273,21 +278,25 @@ onMounted(async () => {
                 props.hospital.address ?? 'Selected hospital',
             ),
         );
-    L.marker(patient, { icon: patientIcon })
-        .addTo(map)
-        .bindPopup(popup('Patient location', props.plan.patientLocation));
-    L.polyline([hospital, patient], {
-        color: '#197f6d',
-        weight: 5,
-        opacity: 0.84,
-        dashArray: '10 12',
-        lineCap: 'round',
-    }).addTo(map);
-    ambulanceMarker = L.marker(hospital, {
-        icon: ambulanceIcon,
-        keyboard: false,
-        zIndexOffset: 1000,
-    }).addTo(map);
+    if (patient) {
+        L.marker(patient, { icon: patientIcon })
+            .addTo(map)
+            .bindPopup(popup('Patient location', props.plan.patientLocation));
+        L.polyline([hospital, patient], {
+            color: '#197f6d',
+            weight: 5,
+            opacity: 0.84,
+            dashArray: '10 12',
+            lineCap: 'round',
+        }).addTo(map);
+    }
+    if (patient) {
+        ambulanceMarker = L.marker(hospital, {
+            icon: ambulanceIcon,
+            keyboard: false,
+            zIndexOffset: 1000,
+        }).addTo(map);
+    }
     showWholeRoute();
     isMapReady.value = true;
     updateMapMarker();
@@ -371,7 +380,7 @@ onBeforeUnmount(() => {
                             {{ currentStage.title }}
                         </p>
                         <p
-                            v-if="!ambulanceRequest"
+                            v-if="!ambulanceRequest && plan.patientCoordinates"
                             class="mt-1 text-xs text-slate-500"
                         >
                             Updated {{ lastUpdated }}
@@ -426,8 +435,9 @@ onBeforeUnmount(() => {
                                 Approximate demo path
                             </p>
                             <p class="mt-1 text-sm leading-5 text-[#e8f4f0]">
-                                Map geography is real. The route and vehicle
-                                position are simulated, not live dispatch data.
+                                {{ plan.patientCoordinates
+                                    ? 'Map geography is real. The route and vehicle position are simulated, not live dispatch data.'
+                                    : 'Patient coordinates were not shared. The map shows the hospital only; no patient position has been guessed.' }}
                             </p>
                         </div>
                     </div>

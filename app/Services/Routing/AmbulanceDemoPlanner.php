@@ -16,7 +16,7 @@ final class AmbulanceDemoPlanner
      *     demoDurationSeconds: int,
      *     patientLocation: string,
      *     hospitalCoordinates: array{latitude: float, longitude: float},
-     *     patientCoordinates: array{latitude: float, longitude: float}
+     *     patientCoordinates: array{latitude: float, longitude: float}|null
      * }
      */
     public function plan(Visit $visit, Hospital $hospital): array
@@ -27,12 +27,6 @@ final class AmbulanceDemoPlanner
 
         $hospitalLatitude = (float) ($hospital->latitude ?? 5.5560);
         $hospitalLongitude = (float) ($hospital->longitude ?? -0.1969);
-        $patientLatitude = $visit->latitude !== null
-            ? (float) $visit->latitude
-            : $hospitalLatitude + 0.035;
-        $patientLongitude = $visit->longitude !== null
-            ? (float) $visit->longitude
-            : $hospitalLongitude + 0.045;
 
         // The simulation assumes urban traffic at roughly 33 km/h and a
         // three-minute mobilisation period. It is not an operational ETA.
@@ -51,10 +45,9 @@ final class AmbulanceDemoPlanner
                 'latitude' => round($hospitalLatitude, 6),
                 'longitude' => round($hospitalLongitude, 6),
             ],
-            'patientCoordinates' => [
-                'latitude' => round($patientLatitude, 6),
-                'longitude' => round($patientLongitude, 6),
-            ],
+            'patientCoordinates' => $visit->latitude !== null && $visit->longitude !== null
+                ? ['latitude' => round((float) $visit->latitude, 6), 'longitude' => round((float) $visit->longitude, 6)]
+                : null,
         ];
     }
 
