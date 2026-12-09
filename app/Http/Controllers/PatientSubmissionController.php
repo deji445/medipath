@@ -15,6 +15,7 @@ use App\Models\Visit;
 use App\Services\Routing\AmbulanceDemoPlanner;
 use App\Services\Routing\HospitalRoutingService;
 use App\Services\Submission\HospitalSubmissionSnapshot;
+use App\Services\Verification\PhoneVerificationService;
 use App\Support\DemoHospital;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,7 +90,7 @@ class PatientSubmissionController extends Controller
             return to_route('intake.start');
         }
 
-        return DB::transaction(function () use ($reference, $routing, $snapshot): RedirectResponse {
+        return DB::transaction(function () use ($request, $reference, $routing, $snapshot): RedirectResponse {
             $visit = Visit::query()->lockForUpdate()->find($reference);
 
             if (! $visit) {
@@ -99,6 +100,8 @@ class PatientSubmissionController extends Controller
             $visit->load(['assessment', 'patient', 'preselectedHospital', 'hospitalSubmission']);
 
             if ($visit->hospitalSubmission) {
+                $request->session()->put('recent_submission_reference', $visit->hospitalSubmission->getKey());
+
                 return to_route('submission.complete');
             }
 
@@ -124,7 +127,7 @@ class PatientSubmissionController extends Controller
                 'recorded_at' => now(),
             ]);
 
-            HospitalSubmission::query()->create([
+            $submission = HospitalSubmission::query()->create([
                 'visit_id' => $visit->getKey(),
                 'hospital_id' => $hospital->getKey(),
                 'consent_event_id' => $consent->getKey(),
@@ -142,6 +145,8 @@ class PatientSubmissionController extends Controller
                 'completed_at' => $visit->completed_at ?? now(),
             ]);
 
+            $request->session()->put('recent_submission_reference', $submission->getKey());
+
             return to_route('submission.complete');
         });
     }
@@ -149,20 +154,58 @@ class PatientSubmissionController extends Controller
     public function complete(Request $request): Response|RedirectResponse
     {
         $visit = $this->activeVisit($request);
-        $submission = $visit?->hospitalSubmission;
+        $submission = $visit?->hospitalSubmission ?? $this->recentSubmission($request);
 
-        if (! $visit || ! $submission) {
-            return to_route('submission.review');
+        if (! $submission) {
+            return to_route('submission.track');
         }
 
-        return $this->renderReceipt($submission, true);
+        return $this->renderReceipt($submission, $visit?->hospitalSubmission !== null);
     }
 
-    public function track(Request $request): Response
+    public function track(Request $request, PhoneVerificationService $verification): Response
     {
         return Inertia::render('submission/Track', [
-            'recentReceiptAvailable' => $this->activeVisit($request)?->hospitalSubmission !== null,
+            'recentReceiptAvailable' => $this->recentSubmission($request) !== null
+                || $this->activeVisit($request)?->hospitalSubmission !== null,
+            'phoneRecoveryAvailable' => $verification->supportsPrivateReceiptLookup(),
         ]);
+    }
+
+    public function recent(Request $request): Response|RedirectResponse
+    {
+        $phone = $request->session()->get('verified_tracking_phone');
+        if (! is_string($phone)) {
+            return to_route('submission.track');
+        }
+
+        $submissions = HospitalSubmission::query()
+            ->with('hospital')
+            ->whereHas('visit.patient', fn ($query) => $query->where('normalized_phone', $phone))
+            ->orderByDesc('received_at')
+            ->limit(10)
+            ->get();
+
+        return Inertia::render('submission/Recent', [
+            'submissions' => $submissions->map(fn (HospitalSubmission $submission): array => [
+                'reference' => $submission->getKey(),
+                'hospital' => $submission->hospital->brand_name ?: $submission->hospital->name,
+                'receivedAt' => $submission->received_at?->toIso8601String(),
+                'status' => $submission->status->value,
+            ])->all(),
+        ]);
+    }
+
+    public function openRecent(Request $request, HospitalSubmission $submission): RedirectResponse
+    {
+        $phone = $request->session()->get('verified_tracking_phone');
+        abort_unless(is_string($phone) && $submission->visit()->whereHas(
+            'patient', fn ($query) => $query->where('normalized_phone', $phone)
+        )->exists(), 404);
+
+        $request->session()->put('tracked_submission_reference', $submission->getKey());
+
+        return to_route('submission.receipt');
     }
 
     public function receipt(Request $request): Response|RedirectResponse
@@ -258,6 +301,13 @@ class PatientSubmissionController extends Controller
         return Visit::query()
             ->with(['assessment', 'patient', 'preselectedHospital', 'hospitalSubmission.hospital'])
             ->find($reference);
+    }
+
+    private function recentSubmission(Request $request): ?HospitalSubmission
+    {
+        $reference = $request->session()->get('recent_submission_reference');
+
+        return is_string($reference) ? HospitalSubmission::with('hospital')->find($reference) : null;
     }
 
     private function activeVisitReference(Request $request): ?string

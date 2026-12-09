@@ -24,6 +24,7 @@ class LookupPatientRequest extends FormRequest
     {
         return [
             'tracking_reference' => ['nullable', 'uuid'],
+            'recover_submissions' => ['sometimes', 'boolean'],
             'phone_number' => ['required', 'regex:/^\+[1-9][0-9]{7,14}$/'],
         ];
     }

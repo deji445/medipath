@@ -5,7 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-defineProps<{ recentReceiptAvailable: boolean }>();
+defineProps<{
+    recentReceiptAvailable: boolean;
+    phoneRecoveryAvailable: boolean;
+}>();
 </script>
 <template>
     <Head title="Track an intake" />
@@ -59,7 +62,33 @@ defineProps<{ recentReceiptAvailable: boolean }>();
             <InputError :message="errors.phone_number" />
             <Button :disabled="processing">Continue</Button>
         </Form>
-        <p v-if="!recentReceiptAvailable" class="mt-5 text-sm text-slate-600">
+        <div v-if="phoneRecoveryAvailable" class="mt-6 border-t border-slate-200 pt-6">
+            <h2 class="text-lg font-semibold text-slate-950">No reference?</h2>
+            <p class="mt-1 text-sm text-slate-600">
+                Verify your phone privately by SMS to find your recent intakes.
+            </p>
+            <Form
+                action="/intake/lookup"
+                method="post"
+                class="mt-4 grid gap-3"
+                v-slot="{ processing, errors }"
+            >
+                <input type="hidden" name="recover_submissions" value="1" />
+                <Label for="recovery_phone">Mobile number</Label>
+                <Input
+                    id="recovery_phone"
+                    name="phone_number"
+                    type="tel"
+                    autocomplete="tel"
+                    required
+                />
+                <InputError :message="errors.phone_number" />
+                <Button type="submit" variant="outline" :disabled="processing">
+                    Find my intakes
+                </Button>
+            </Form>
+        </div>
+        <p v-else-if="!recentReceiptAvailable" class="mt-5 text-sm text-slate-600">
             If you lost the reference, try the browser you used to submit the intake.
         </p>
     </section>

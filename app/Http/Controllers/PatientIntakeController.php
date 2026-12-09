@@ -131,15 +131,25 @@ class PatientIntakeController extends Controller
         PhoneVerificationService $verification,
     ): RedirectResponse {
         $phone = (string) $request->validated('phone_number');
+        $recoverSubmissions = $request->boolean('recover_submissions');
+        if ($recoverSubmissions && ! $verification->supportsPrivateReceiptLookup()) {
+            throw ValidationException::withMessages([
+                'phone_number' => 'Reference-free recovery is unavailable until private SMS verification is working. Use your receipt reference instead.',
+            ]);
+        }
         $walkInHospitalId = $request->session()->get('intake.preselected_hospital_id');
         $arrivalType = $request->session()->get('intake.arrival_type');
         $chatHandoff = $request->session()->get('intake.chat_handoff');
 
-        $issued = $verification->issue($phone, $request->filled('tracking_reference'));
+        $issued = $verification->issue($phone, $request->filled('tracking_reference') || $recoverSubmissions);
         $request->session()->forget('intake');
-        $request->session()->forget(['active_visit_reference', 'completed_visit_reference', 'tracked_submission_reference', 'assessment_red_flags']);
+        $request->session()->forget(['active_visit_reference', 'completed_visit_reference', 'tracked_submission_reference', 'verified_tracking_phone', 'assessment_red_flags']);
         if ($request->filled('tracking_reference')) {
             $request->session()->put('intake.tracking_reference', $request->validated('tracking_reference'));
+            $chatHandoff = null;
+        }
+        if ($recoverSubmissions) {
+            $request->session()->put('intake.recover_submissions', true);
             $chatHandoff = null;
         }
         $request->session()->put('intake.pending_phone_verification', $issued['challenge']);
@@ -185,7 +195,8 @@ class PatientIntakeController extends Controller
         }
 
         return Inertia::render('intake/VerifyPhone', [
-            'tracking' => $request->session()->has('intake.tracking_reference'),
+            'tracking' => $request->session()->has('intake.tracking_reference')
+                || $request->session()->has('intake.recover_submissions'),
             'phoneNumber' => $this->maskPhone($challenge['phone']),
             'expiresAt' => $challenge['expires_at'] ?? null,
             'demoCode' => $expired
@@ -242,6 +253,14 @@ class PatientIntakeController extends Controller
         ]);
         $request->session()->regenerate();
 
+        $recentReference = $request->session()->get('recent_submission_reference');
+        if (is_string($recentReference) && ! HospitalSubmission::query()
+            ->whereKey($recentReference)
+            ->whereHas('visit.patient', fn ($query) => $query->where('normalized_phone', $phone))
+            ->exists()) {
+            $request->session()->forget('recent_submission_reference');
+        }
+
         if ($reference = $request->session()->pull('intake.tracking_reference')) {
             $submission = HospitalSubmission::query()
                 ->whereKey($reference)
@@ -254,6 +273,18 @@ class PatientIntakeController extends Controller
             $request->session()->put('tracked_submission_reference', $submission->getKey());
 
             return to_route('submission.receipt');
+        }
+
+        if ($request->session()->pull('intake.recover_submissions')) {
+            if (($challenge['private_sms'] ?? false) !== true) {
+                return to_route('submission.track')->withErrors([
+                    'phone_number' => 'A private SMS code is required to recover intakes without a reference.',
+                ]);
+            }
+
+            $request->session()->put('verified_tracking_phone', $phone);
+
+            return to_route('submission.recent');
         }
 
         $patient = Patient::query()->where('normalized_phone', $phone)->first();
@@ -288,7 +319,9 @@ class PatientIntakeController extends Controller
             ]);
         }
 
-        $issued = $verification->issue($challenge['phone'], $request->session()->has('intake.tracking_reference'));
+        $issued = $verification->issue($challenge['phone'],
+            $request->session()->has('intake.tracking_reference')
+            || $request->session()->has('intake.recover_submissions'));
         $request->session()->put('intake.pending_phone_verification', $issued['challenge']);
 
         $request->session()->forget('intake.demo_verification_code');

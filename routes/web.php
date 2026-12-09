@@ -6,11 +6,10 @@ use App\Http\Controllers\ConsultantRequestQueueController;
 use App\Http\Controllers\DispatchController;
 use App\Http\Controllers\EmergencyHelpController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\HospitalDashboardController;
 use App\Http\Controllers\HospitalBedsController;
+use App\Http\Controllers\HospitalDashboardController;
 use App\Http\Controllers\HospitalSettingsController;
 use App\Http\Controllers\HospitalStaffController;
-use App\Http\Controllers\PlatformHospitalStaffController;
 use App\Http\Controllers\HospitalSubmissionStatusController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MediContextController;
@@ -19,6 +18,7 @@ use App\Http\Controllers\PatientIntakeController;
 use App\Http\Controllers\PatientRoutingController;
 use App\Http\Controllers\PatientSubmissionController;
 use App\Http\Controllers\PlatformHospitalController;
+use App\Http\Controllers\PlatformHospitalStaffController;
 use App\Http\Controllers\WalkInIntakeController;
 use App\Http\Controllers\WorkspaceEntryController;
 use Illuminate\Support\Facades\Route;
@@ -91,6 +91,9 @@ Route::prefix('intake/routing')->name('routing.')->group(function () {
 
 Route::prefix('intake/submission')->name('submission.')->group(function () {
     Route::get('track', [PatientSubmissionController::class, 'track'])->name('track');
+    Route::get('recent', [PatientSubmissionController::class, 'recent'])->name('recent');
+    Route::post('recent/{submission}', [PatientSubmissionController::class, 'openRecent'])
+        ->middleware('throttle:10,1')->name('recent.open');
     Route::get('/', [PatientSubmissionController::class, 'review'])->name('review');
     Route::post('/', [PatientSubmissionController::class, 'store'])->name('store');
     Route::get('receipt', [PatientSubmissionController::class, 'receipt'])->name('receipt');

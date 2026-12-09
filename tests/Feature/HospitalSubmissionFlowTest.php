@@ -11,6 +11,7 @@ use App\Services\Routing\HospitalRoutingService;
 use App\Support\DemoHospital;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -266,6 +267,53 @@ class HospitalSubmissionFlowTest extends TestCase
         $this->get(route('submission.complete'))->assertInertia(fn (Assert $page) => $page
             ->component('submission/Complete')
             ->where('submission.reference', HospitalSubmission::firstOrFail()->id));
+
+        $this->get(route('intake.start', ['restart' => 1]));
+        $this->get(route('submission.track'))->assertInertia(fn (Assert $page) => $page
+            ->where('recentReceiptAvailable', true));
+        $this->get(route('submission.complete'))->assertInertia(fn (Assert $page) => $page
+            ->where('submission.reference', HospitalSubmission::firstOrFail()->id));
+    }
+
+    public function test_reference_free_recovery_requires_a_private_sms_code_and_matching_phone(): void
+    {
+        $this->withSession($this->visitSession())
+            ->post(route('submission.store'), ['share_consent' => '1']);
+        $submission = HospitalSubmission::firstOrFail();
+
+        config(['medipath.phone_verification.driver' => 'demo', 'medipath.phone_verification.real_sms_enabled' => false]);
+        $this->post(route('intake.lookup'), [
+            'phone_number' => '0200000099', 'recover_submissions' => '1',
+        ])->assertSessionHasErrors('phone_number');
+
+        $challenge = [
+            'phone' => '+233200000099',
+            'code_hash' => Hash::make('123456'),
+            'attempts' => 0,
+            'expires_at' => now()->addMinutes(10)->toIso8601String(),
+            'private_sms' => false,
+        ];
+        $this->withSession([
+            'intake.recover_submissions' => true,
+            'intake.pending_phone_verification' => $challenge,
+        ])->post(route('intake.phone.confirm'), ['code' => '123456'])
+            ->assertRedirect(route('submission.track'));
+
+        $challenge['private_sms'] = true;
+        $this->withSession([
+            'intake.recover_submissions' => true,
+            'intake.pending_phone_verification' => $challenge,
+        ])->post(route('intake.phone.confirm'), ['code' => '123456'])
+            ->assertRedirect(route('submission.recent'));
+        $this->get(route('submission.recent'))->assertInertia(fn (Assert $page) => $page
+            ->component('submission/Recent')
+            ->has('submissions', 1)
+            ->where('submissions.0.reference', $submission->getKey()));
+        $this->post(route('submission.recent.open', $submission))
+            ->assertRedirect(route('submission.receipt'));
+
+        $this->withSession(['verified_tracking_phone' => '+233200000001'])
+            ->post(route('submission.recent.open', $submission))->assertNotFound();
     }
 
     public function test_repeating_the_final_request_does_not_duplicate_the_submission(): void

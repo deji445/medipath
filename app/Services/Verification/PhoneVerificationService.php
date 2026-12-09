@@ -11,6 +11,12 @@ class PhoneVerificationService
 {
     public function __construct(private readonly PhoneVerificationSender $sender) {}
 
+    public function supportsPrivateReceiptLookup(): bool
+    {
+        return (bool) config('medipath.phone_verification.real_sms_enabled', false)
+            && in_array((string) config('medipath.phone_verification.driver'), ['bms', 'nalo'], true);
+    }
+
     /** @return array{challenge: array<string, int|string|bool>, demo_code: string|null} */
     public function issue(string $phoneNumber, bool $receiptLookup = false): array
     {
