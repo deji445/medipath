@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Form, Head, Link, usePoll } from '@inertiajs/vue3';
+import { Form, Head, Link, router, usePoll } from '@inertiajs/vue3';
 import {
     Ambulance,
     ArrowRight,
     Building2,
     Check,
     Clock3,
+    RefreshCw,
     ShieldCheck,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
@@ -29,21 +30,48 @@ const props = defineProps<{
     };
 }>();
 
-const statusLabel = computed(() =>
-    !props.hospital.isLivePartner
-        ? {
-              RECEIVED: 'Saved in MediPath demo',
-              ACKNOWLEDGED: 'Acknowledged in the demo workspace',
-              IN_TRIAGE: 'Triage in progress in the demo workspace',
-              CLOSED: 'Closed in the demo workspace',
-          }[props.submission.status]
-        : {
-              RECEIVED: 'Waiting for acknowledgement',
-              ACKNOWLEDGED: 'Acknowledged by the hospital',
-              IN_TRIAGE: 'Triage is in progress',
-              CLOSED: 'Case closed by the hospital',
-          }[props.submission.status],
+const statusLabel = computed(() => {
+    if (!props.hospital.isLivePartner && !props.hospital.isDemoHospital) {
+        return 'Saved in MediPath';
+    }
+
+    const actor = props.hospital.isLivePartner ? 'Hospital' : 'Demo team';
+    return {
+        RECEIVED: `Waiting for ${actor.toLowerCase()} acknowledgement`,
+        ACKNOWLEDGED: `${actor} acknowledged your intake`,
+        IN_TRIAGE: `${actor} started triage`,
+        CLOSED: `${actor} closed this case`,
+    }[props.submission.status];
+});
+
+const statusDescription = computed(() => {
+    if (!props.hospital.isLivePartner && !props.hospital.isDemoHospital) {
+        return 'This hospital is a directory listing. Your record has not been sent to it, so its acknowledgement cannot be tracked here.';
+    }
+
+    if (props.submission.status === 'RECEIVED') {
+        return props.hospital.isLivePartner
+            ? 'We will show the acknowledgement here when the hospital confirms receipt.'
+            : 'This is a simulation. We will show an update when the demo team acknowledges it.';
+    }
+
+    return props.submission.acknowledgedAt
+        ? `Acknowledged ${dateTime(props.submission.acknowledgedAt)}.`
+        : 'The latest status is shown here.';
+});
+
+const canTrackAcknowledgement = computed(
+    () => props.hospital.isLivePartner || props.hospital.isDemoHospital,
 );
+const isWaiting = computed(() => props.submission.status === 'RECEIVED');
+const refreshing = ref(false);
+function refreshStatus() {
+    router.reload({
+        only: ['submission', 'hospital', 'transport'],
+        onStart: () => (refreshing.value = true),
+        onFinish: () => (refreshing.value = false),
+    });
+}
 
 const copyFeedback = ref('');
 async function copyReference() {
@@ -59,7 +87,11 @@ const referenceGroups = computed(() => props.submission.reference.split('-'));
 const { stop } = usePoll(
     30000,
     { only: ['submission', 'hospital', 'transport'] },
-    { autoStart: props.submission.status !== 'CLOSED' },
+    {
+        autoStart:
+            props.submission.status !== 'CLOSED' &&
+            (props.hospital.isLivePartner || props.hospital.isDemoHospital),
+    },
 );
 
 watch(
@@ -80,7 +112,7 @@ function dateTime(value?: string | null): string {
 </script>
 
 <template>
-    <Head title="Intake sent" />
+    <Head title="Intake status" />
 
     <section
         class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
@@ -93,12 +125,9 @@ function dateTime(value?: string | null): string {
                 <Check class="size-6" />
             </div>
             <h1 class="mt-5 text-2xl font-semibold text-balance">
-                {{
-                    hospital.isLivePartner
-                        ? 'Intake sent to'
-                        : 'Intake saved for'
-                }}
-                {{ hospital.name }}
+                <template v-if="hospital.isLivePartner">Intake sent to {{ hospital.name }}</template>
+                <template v-else-if="hospital.isDemoHospital">Intake saved for {{ hospital.name }}</template>
+                <template v-else>Intake saved in MediPath</template>
             </h1>
             <p class="mt-2 max-w-2xl text-sm leading-6 text-teal-50">
                 <template v-if="hospital.isLivePartner">
@@ -117,7 +146,59 @@ function dateTime(value?: string | null): string {
         </div>
 
         <div class="p-6 sm:p-8">
-            <div class="grid gap-5 sm:grid-cols-2">
+            <div
+                role="status"
+                aria-live="polite"
+                class="rounded-xl border p-5 sm:p-6"
+                :class="
+                    canTrackAcknowledgement && !isWaiting
+                        ? 'border-teal-200 bg-teal-50'
+                        : 'border-slate-200 bg-slate-50'
+                "
+            >
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div class="flex min-w-0 items-start gap-3">
+                        <span
+                            class="flex size-10 shrink-0 items-center justify-center rounded-full"
+                            :class="
+                                canTrackAcknowledgement && !isWaiting
+                                    ? 'bg-teal-100 text-teal-800'
+                                    : 'bg-white text-slate-700'
+                            "
+                        >
+                            <Clock3 v-if="isWaiting" class="size-5" aria-hidden="true" />
+                            <Check v-else class="size-5" aria-hidden="true" />
+                        </span>
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                                Current status
+                            </p>
+                            <h2 class="mt-1 text-lg font-semibold leading-snug text-slate-950">
+                                {{ statusLabel }}
+                            </h2>
+                            <p class="mt-1 max-w-xl text-sm leading-6 text-slate-700">
+                                {{ statusDescription }}
+                            </p>
+                        </div>
+                    </div>
+                    <Button
+                        v-if="canTrackAcknowledgement"
+                        type="button"
+                        variant="outline"
+                        class="shrink-0 self-start"
+                        :disabled="refreshing"
+                        @click="refreshStatus"
+                    >
+                        <RefreshCw class="size-4" :class="{ 'animate-spin': refreshing }" aria-hidden="true" />
+                        {{ refreshing ? 'Checking…' : 'Check status' }}
+                    </Button>
+                </div>
+                <p v-if="canTrackAcknowledgement && isWaiting" class="mt-3 text-xs text-slate-600 sm:ml-[3.25rem]">
+                    Updates automatically every 30 seconds.
+                </p>
+            </div>
+
+            <div class="mt-7 grid gap-5 sm:grid-cols-2">
                 <div class="flex gap-3">
                     <Building2
                         class="mt-0.5 size-5 shrink-0 text-teal-700"
@@ -150,21 +231,6 @@ function dateTime(value?: string | null): string {
                         <p class="mt-1 font-semibold text-slate-950">
                             {{ dateTime(submission.receivedAt) }}
                         </p>
-                        <p class="mt-1 text-sm text-slate-600">
-                            Status: {{ statusLabel }}
-                        </p>
-                        <p
-                            v-if="submission.acknowledgedAt"
-                            class="mt-2 text-sm font-semibold"
-                        >
-                            <span>{{
-                                hospital.isLivePartner
-                                    ? 'Hospital acknowledged'
-                                    : 'Demo acknowledgement'
-                            }}</span>
-                            ·
-                            {{ dateTime(submission.acknowledgedAt) }}
-                        </p>
                     </div>
                 </div>
             </div>
@@ -186,7 +252,7 @@ function dateTime(value?: string | null): string {
                     </span>
                 </p>
                 <p class="mt-2 text-xs leading-5 text-slate-500">
-                    Keep this reference to check your intake later.
+                    To check later, choose “Track an intake” on the home page and enter this reference with your verified phone number.
                 </p>
                 <button
                     type="button"
