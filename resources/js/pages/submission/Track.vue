@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, Link } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+
+defineProps<{ recentReceiptAvailable: boolean }>();
 </script>
 <template>
     <Head title="Track an intake" />
@@ -11,7 +13,19 @@ import { Label } from '@/components/ui/label';
         class="mx-auto max-w-lg rounded-xl border border-slate-200 bg-white p-6"
     >
         <h1 class="text-2xl font-semibold">Track an intake</h1>
-        <p class="mt-2 text-sm text-slate-600">
+        <div
+            v-if="recentReceiptAvailable"
+            class="mt-5 rounded-xl border border-teal-200 bg-teal-50 p-4"
+        >
+            <p class="font-semibold text-slate-950">Forgot your reference?</p>
+            <p class="mt-1 text-sm text-slate-700">
+                Your most recent intake is still available on this device.
+            </p>
+            <Button as-child class="mt-3">
+                <Link href="/intake/submission/complete">View recent intake</Link>
+            </Button>
+        </div>
+        <p class="mt-5 text-sm text-slate-600">
             Enter your receipt reference and the phone number used for this
             intake.
         </p>
@@ -45,5 +59,8 @@ import { Label } from '@/components/ui/label';
             <InputError :message="errors.phone_number" />
             <Button :disabled="processing">Continue</Button>
         </Form>
+        <p v-if="!recentReceiptAvailable" class="mt-5 text-sm text-slate-600">
+            If you lost the reference, try the browser you used to submit the intake.
+        </p>
     </section>
 </template>

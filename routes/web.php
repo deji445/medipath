@@ -90,7 +90,7 @@ Route::prefix('intake/routing')->name('routing.')->group(function () {
 });
 
 Route::prefix('intake/submission')->name('submission.')->group(function () {
-    Route::inertia('track', 'submission/Track')->name('track');
+    Route::get('track', [PatientSubmissionController::class, 'track'])->name('track');
     Route::get('/', [PatientSubmissionController::class, 'review'])->name('review');
     Route::post('/', [PatientSubmissionController::class, 'store'])->name('store');
     Route::get('receipt', [PatientSubmissionController::class, 'receipt'])->name('receipt');

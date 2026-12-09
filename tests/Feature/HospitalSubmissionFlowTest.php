@@ -250,6 +250,24 @@ class HospitalSubmissionFlowTest extends TestCase
         }
     }
 
+    public function test_recent_receipt_can_be_reopened_on_the_same_device_without_its_reference(): void
+    {
+        $this->get(route('submission.track'))->assertInertia(fn (Assert $page) => $page
+            ->component('submission/Track')
+            ->where('recentReceiptAvailable', false));
+
+        $this->withSession($this->visitSession())
+            ->post(route('submission.store'), ['share_consent' => '1'])
+            ->assertRedirect(route('submission.complete'));
+
+        $this->get(route('submission.track'))->assertInertia(fn (Assert $page) => $page
+            ->component('submission/Track')
+            ->where('recentReceiptAvailable', true));
+        $this->get(route('submission.complete'))->assertInertia(fn (Assert $page) => $page
+            ->component('submission/Complete')
+            ->where('submission.reference', HospitalSubmission::firstOrFail()->id));
+    }
+
     public function test_repeating_the_final_request_does_not_duplicate_the_submission(): void
     {
         $this->withSession($this->visitSession())

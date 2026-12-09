@@ -158,6 +158,13 @@ class PatientSubmissionController extends Controller
         return $this->renderReceipt($submission, true);
     }
 
+    public function track(Request $request): Response
+    {
+        return Inertia::render('submission/Track', [
+            'recentReceiptAvailable' => $this->activeVisit($request)?->hospitalSubmission !== null,
+        ]);
+    }
+
     public function receipt(Request $request): Response|RedirectResponse
     {
         $reference = $request->session()->get('tracked_submission_reference');
