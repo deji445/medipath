@@ -21,12 +21,10 @@
         </script>
         <script>
             try {
-                if (!sessionStorage.getItem('medipath-intro-seen')
-                    && !location.pathname.startsWith('/emergency')
-                    && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                if (!location.pathname.startsWith('/emergency')) {
                     document.documentElement.classList.add('brand-splash-pending');
                 }
-            } catch (_) { /* Storage may be unavailable; keep the page accessible. */ }
+            } catch (_) { /* Keep the page accessible if the browser blocks this script. */ }
         </script>
 
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
@@ -122,13 +120,12 @@
                     if (closing) return;
                     closing = true;
                     document.documentElement.classList.add('brand-splash-leaving');
-                    try { sessionStorage.setItem('medipath-intro-seen', '1'); } catch (_) {}
                     setTimeout(function () {
                         document.documentElement.classList.remove('brand-splash-pending', 'brand-splash-leaving');
                     }, 280);
                 }
                 if (document.documentElement.classList.contains('brand-splash-pending')) {
-                    setTimeout(dismiss, 3400);
+                    setTimeout(dismiss, matchMedia('(prefers-reduced-motion: reduce)').matches ? 800 : 3400);
                 }
             })();
         </script>
