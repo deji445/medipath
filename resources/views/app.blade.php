@@ -59,11 +59,11 @@
                 letter-spacing: -0.035em; white-space: nowrap; }
             .brand-splash__tagline { font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
                 font-size: clamp(0.95rem, 2.3vw, 1.65rem); letter-spacing: 0.13em; white-space: nowrap; }
-            .brand-splash__pulse { stroke-dasharray: 400; stroke-dashoffset: 400;
-                filter: drop-shadow(0 0 5px #7cecff);
-                animation: brand-pulse 1500ms ease-in-out 2; }
-            .brand-splash__heart { transform-origin: 180px 130px;
-                animation: brand-heart-beat 1500ms ease-in-out 2; }
+            .brand-splash__pulse { stroke-dasharray: 400; stroke-dashoffset: 400; opacity: 0;
+                filter: drop-shadow(0 0 5px #7cecff); }
+            .brand-splash__heart { transform-origin: 180px 130px; }
+            html.brand-splash-playing .brand-splash__pulse { animation: brand-pulse 1500ms ease-in-out 2; }
+            html.brand-splash-playing .brand-splash__heart { animation: brand-heart-beat 1500ms ease-in-out 2; }
             @keyframes brand-pulse {
                 0% { stroke-dashoffset: 400; opacity: 0; }
                 8% { opacity: 1; }
@@ -79,6 +79,7 @@
             }
             @media (prefers-reduced-motion: reduce) {
                 .brand-splash__pulse, .brand-splash__heart { animation: none; }
+                .brand-splash__pulse { stroke-dashoffset: 0; opacity: 1; }
                 html.brand-splash-pending .brand-splash { transition: none; }
             }
             @media (max-width: 480px) {
@@ -121,11 +122,16 @@
                     closing = true;
                     document.documentElement.classList.add('brand-splash-leaving');
                     setTimeout(function () {
-                        document.documentElement.classList.remove('brand-splash-pending', 'brand-splash-leaving');
+                        document.documentElement.classList.remove('brand-splash-pending', 'brand-splash-playing', 'brand-splash-leaving');
                     }, 280);
                 }
                 if (document.documentElement.classList.contains('brand-splash-pending')) {
-                    setTimeout(dismiss, matchMedia('(prefers-reduced-motion: reduce)').matches ? 800 : 3400);
+                    requestAnimationFrame(function () {
+                        requestAnimationFrame(function () {
+                            document.documentElement.classList.add('brand-splash-playing');
+                            setTimeout(dismiss, matchMedia('(prefers-reduced-motion: reduce)').matches ? 2200 : 3400);
+                        });
+                    });
                 }
             })();
         </script>
