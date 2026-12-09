@@ -100,6 +100,8 @@ Route::prefix('intake/submission')->name('submission.')->group(function () {
     Route::get('complete', [PatientSubmissionController::class, 'complete'])->name('complete');
     Route::post('ambulance-request', [PatientSubmissionController::class, 'requestAmbulanceDemo'])
         ->middleware('throttle:3,10')->name('ambulance-request');
+    Route::post('ambulance-location', [PatientSubmissionController::class, 'shareAmbulanceLocation'])
+        ->middleware('throttle:8,1')->name('ambulance-location');
     Route::get('ambulance-demo', [PatientSubmissionController::class, 'ambulanceDemo'])
         ->name('ambulance-demo');
 });

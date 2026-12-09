@@ -117,6 +117,8 @@ class HospitalDashboardController extends Controller
                 'manual' => $location['manual'] ?? null,
                 'latitude' => $location['latitude'] ?? null,
                 'longitude' => $location['longitude'] ?? null,
+                'accuracy' => $location['accuracy'] ?? null,
+                'sharedAt' => $location['shared_at'] ?? null,
             ],
             'respondent' => [
                 'fillingAs' => $respondent['filling_as'] ?? null,

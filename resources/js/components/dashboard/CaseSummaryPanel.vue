@@ -12,6 +12,7 @@ import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
 import BodyLocationFigure from '@/components/dashboard/BodyLocationFigure.vue';
 import BodyLocationDetail from '@/components/dashboard/BodyLocationDetail.vue';
+import SharedPatientMap from '@/components/dashboard/SharedPatientMap.vue';
 import { externalInjuryDetail, externalInjuryLocation } from '@/lib/external-injury-location';
 
 export type Admission = {
@@ -44,6 +45,8 @@ export type Admission = {
         manual: string | null;
         latitude: string | number | null;
         longitude: string | number | null;
+        accuracy?: number | null;
+        sharedAt?: string | null;
     };
     respondent: {
         fillingAs: string | null;
@@ -365,7 +368,7 @@ function vitalEntries(value: unknown): Array<[string, string]> {
                     <p
                         class="text-xs font-semibold tracking-wide text-slate-500 uppercase"
                     >
-                        Patient location at intake
+                        Latest shared patient location
                     </p>
                     <p v-if="admission.location.manual" class="mt-2 text-sm text-slate-800">
                         {{ admission.location.manual }}
@@ -379,6 +382,17 @@ function vitalEntries(value: unknown): Array<[string, string]> {
                             class="inline-flex items-center gap-1 font-semibold text-teal-800 underline-offset-2 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-teal-700"
                         ><MapPin class="size-4" aria-hidden="true" />View on map</a>
                     </div>
+                    <SharedPatientMap
+                        v-if="reportedCoordinates"
+                        :key="admission.id"
+                        class="mt-3"
+                        :latitude="reportedCoordinates.latitude"
+                        :longitude="reportedCoordinates.longitude"
+                    />
+                    <p v-if="reportedCoordinates" class="mt-2 text-xs text-slate-600">
+                        <template v-if="admission.location.sharedAt">Updated {{ dateTime(admission.location.sharedAt) }}<template v-if="admission.location.accuracy"> · ±{{ Math.round(admission.location.accuracy) }} m</template>. Live updates require the patient to keep their tracking page open and location sharing on.</template>
+                        <template v-else>Location shared during intake. The patient may have moved; live sharing is off.</template>
+                    </p>
                 </div>
                 <div v-if="admission.respondent.fillingAs !== 'SELF'">
                     <p

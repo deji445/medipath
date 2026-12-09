@@ -51,6 +51,51 @@ const mapCanvas = ref<HTMLElement | null>(null);
 const startedAt = ref<number | null>(null);
 const elapsedBeforePause = ref(0);
 const updatedAt = ref(new Date());
+const sharingLocation = ref(false);
+const locationSharingStatus = ref('');
+let locationWatchId: number | null = null;
+let lastLocationSentAt = 0;
+function stopLocationSharing(): void {
+    if (locationWatchId !== null) navigator.geolocation.clearWatch(locationWatchId);
+    locationWatchId = null;
+    sharingLocation.value = false;
+    locationSharingStatus.value = 'Location sharing stopped.';
+}
+function startLocationSharing(): void {
+    if (!navigator.geolocation) {
+        locationSharingStatus.value = 'This browser cannot share your location.';
+        return;
+    }
+    sharingLocation.value = true;
+    locationSharingStatus.value = 'Waiting for location permission…';
+    locationWatchId = navigator.geolocation.watchPosition(async (position) => {
+        if (Date.now() - lastLocationSentAt < 15000) return;
+        lastLocationSentAt = Date.now();
+        try {
+            const response = await fetch('/intake/submission/ambulance-location', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+                },
+                body: JSON.stringify({
+                    latitude: position.coords.latitude,
+                    longitude: position.coords.longitude,
+                    accuracy: position.coords.accuracy,
+                }),
+            });
+            if (!response.ok) throw new Error('Location update failed');
+            locationSharingStatus.value = `Location shared at ${new Date().toLocaleTimeString('en-GH', { hour: '2-digit', minute: '2-digit' })} (±${Math.round(position.coords.accuracy)} m).`;
+        } catch {
+            locationSharingStatus.value = 'Location update failed. Check your connection.';
+        }
+    }, () => {
+        stopLocationSharing();
+        locationSharingStatus.value = 'Location permission was not available.';
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 });
+}
 let timer: ReturnType<typeof setInterval> | null = null;
 let map: LeafletMap | null = null;
 let ambulanceMarker: LeafletMarker | null = null;
@@ -302,6 +347,7 @@ onMounted(async () => {
     updateMapMarker();
 });
 onBeforeUnmount(() => {
+    if (locationWatchId !== null) stopLocationSharing();
     pauseDemo();
     map?.remove();
     map = null;
@@ -352,6 +398,12 @@ onBeforeUnmount(() => {
                                 location.
                             </template>
                         </p>
+                        <div v-if="ambulanceRequest" class="mt-4 flex flex-wrap items-center gap-3">
+                            <Button type="button" variant="secondary" @click="sharingLocation ? stopLocationSharing() : startLocationSharing()">
+                                {{ sharingLocation ? 'Stop sharing location' : 'Share live location' }}
+                            </Button>
+                            <span class="text-sm text-[#c5ddd5]" role="status">{{ locationSharingStatus || 'Optional. Updates only while this page is open.' }}</span>
+                        </div>
                     </div>
                 </div>
                 <a

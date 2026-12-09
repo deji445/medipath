@@ -17,6 +17,7 @@ use App\Services\Routing\HospitalRoutingService;
 use App\Services\Submission\HospitalSubmissionSnapshot;
 use App\Services\Verification\PhoneVerificationService;
 use App\Support\DemoHospital;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -235,6 +236,13 @@ class PatientSubmissionController extends Controller
             // An earlier intake location may no longer be where the patient is waiting.
             $visit->update(['latitude' => null, 'longitude' => null]);
         }
+        $snapshot = $submission->submission_snapshot;
+        $snapshot['location'] = [
+            ...($snapshot['location'] ?? []),
+            'latitude' => $visit->latitude,
+            'longitude' => $visit->longitude,
+        ];
+        $submission->update(['submission_snapshot' => $snapshot]);
 
         DB::transaction(function () use ($submission): void {
             HospitalSubmission::whereKey($submission->id)->lockForUpdate()->firstOrFail();
@@ -245,6 +253,29 @@ class PatientSubmissionController extends Controller
         });
 
         return to_route('submission.ambulance-demo');
+    }
+
+    public function shareAmbulanceLocation(Request $request): JsonResponse
+    {
+        $visit = $this->activeVisit($request);
+        $submission = $visit?->hospitalSubmission;
+        abort_unless($visit && $submission && AmbulanceRequest::where('submission_id', $submission->id)->exists(), 404);
+
+        $coordinates = $request->validate([
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+            'accuracy' => 'required|numeric|min:0|max:100000',
+        ]);
+        $visit->update(['latitude' => $coordinates['latitude'], 'longitude' => $coordinates['longitude']]);
+        $snapshot = $submission->submission_snapshot;
+        $snapshot['location'] = [
+            ...($snapshot['location'] ?? []),
+            ...$coordinates,
+            'shared_at' => now()->toIso8601String(),
+        ];
+        $submission->update(['submission_snapshot' => $snapshot]);
+
+        return response()->json(['shared' => true]);
     }
 
     private function renderReceipt(HospitalSubmission $submission, bool $showJourney): Response

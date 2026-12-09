@@ -382,6 +382,25 @@ class HospitalSubmissionFlowTest extends TestCase
                 ->where('plan.patientCoordinates.longitude', -0.186964));
     }
 
+    public function test_patient_can_explicitly_refresh_location_for_hospital_staff(): void
+    {
+        $this->withSession($this->visitSession())
+            ->post(route('submission.store'), ['share_consent' => '1']);
+        $this->post(route('submission.ambulance-request'));
+
+        $this->postJson(route('submission.ambulance-location'), [
+            'latitude' => 5.603717,
+            'longitude' => -0.186964,
+            'accuracy' => 18,
+        ])->assertOk()->assertJsonPath('shared', true);
+
+        $location = HospitalSubmission::firstOrFail()->submission_snapshot['location'];
+        $this->assertSame(5.603717, $location['latitude']);
+        $this->assertSame(-0.186964, $location['longitude']);
+        $this->assertSame(18, $location['accuracy']);
+        $this->assertNotEmpty($location['shared_at']);
+    }
+
     public function test_a_walk_in_visit_is_submitted_with_the_walk_in_arrival_type(): void
     {
         DB::table('visits')->where('id', self::VISIT_ID)->update([
