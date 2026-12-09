@@ -834,7 +834,7 @@ onBeforeUnmount(() => {
         <Transition name="emergency-prompt">
             <section
                 v-if="emergencyPromptVisible"
-                class="emergency-prompt fixed top-4 left-1/2 z-60 w-[min(calc(100vw-2rem),27rem)] -translate-x-1/2 overflow-hidden rounded-2xl bg-(--home-surface) text-(--home-ink) shadow-[0_18px_48px_-18px_rgba(23,58,51,0.4)] sm:top-6"
+                class="emergency-prompt fixed top-4 left-1/2 z-60 hidden w-[min(calc(100vw-2rem),27rem)] -translate-x-1/2 overflow-hidden rounded-2xl bg-(--home-surface) text-(--home-ink) shadow-[0_18px_48px_-18px_rgba(23,58,51,0.4)] sm:top-6 sm:block"
                 role="alertdialog"
                 aria-labelledby="emergency-prompt-title"
                 aria-describedby="emergency-prompt-description"
@@ -917,9 +917,17 @@ onBeforeUnmount(() => {
                         />
                         <Moon v-else class="size-5" aria-hidden="true" />
                     </button>
+                    <a
+                        :href="`tel:${emergencyPhone}`"
+                        class="home-emergency-alarm inline-flex size-11 items-center justify-center rounded-full border border-(--home-line) bg-(--home-surface) text-(--home-alert-text) outline-none focus-visible:ring-3 focus-visible:ring-[#c53f52]/35 sm:hidden"
+                        :aria-label="`Call ${emergencyPhone} now`"
+                        :title="`Call ${emergencyPhone} now`"
+                    >
+                        <Siren class="size-5" aria-hidden="true" />
+                    </a>
                     <button
                         type="button"
-                        class="home-emergency-alarm inline-flex size-11 items-center justify-center rounded-full border border-(--home-line) bg-(--home-surface) text-(--home-alert-text) transition-colors outline-none hover:bg-(--home-alert-surface) focus-visible:ring-3 focus-visible:ring-[#c53f52]/35"
+                        class="home-emergency-alarm hidden size-11 items-center justify-center rounded-full border border-(--home-line) bg-(--home-surface) text-(--home-alert-text) transition-colors outline-none hover:bg-(--home-alert-surface) focus-visible:ring-3 focus-visible:ring-[#c53f52]/35 sm:inline-flex"
                         aria-label="Emergency help"
                         title="Emergency help"
                         @click="showEmergencyPrompt"
@@ -1132,9 +1140,14 @@ onBeforeUnmount(() => {
                                 Ask a low-risk health question or request a
                                 callback. For emergencies, call 112.
                             </p>
+                            <a
+                                :href="`tel:${emergencyPhone}`"
+                                class="mt-3 inline-flex min-h-11 items-center gap-2.5 rounded-lg border border-(--home-line) bg-(--home-surface) px-3.5 text-sm font-semibold text-(--home-ink) hover:border-(--home-alert-text) hover:bg-(--home-alert-surface) sm:hidden"
+                                :aria-label="`Call ${emergencyPhone} now`"
+                            ><Siren class="size-4 text-(--home-alert-text)" aria-hidden="true" />Call {{ emergencyPhone }} now<ArrowRight class="size-4" aria-hidden="true" /></a>
                             <button
                                 type="button"
-                                class="mt-3 inline-flex min-h-11 items-center gap-2.5 rounded-lg border border-(--home-line) bg-(--home-surface) px-3.5 text-sm font-semibold text-(--home-ink) transition-colors hover:border-(--home-alert-text) hover:bg-(--home-alert-surface)"
+                                class="mt-3 hidden min-h-11 items-center gap-2.5 rounded-lg border border-(--home-line) bg-(--home-surface) px-3.5 text-sm font-semibold text-(--home-ink) transition-colors hover:border-(--home-alert-text) hover:bg-(--home-alert-surface) sm:inline-flex"
                                 @click="showEmergencyPrompt"
                                 ><Siren
                                     class="size-4 text-(--home-alert-text)"
