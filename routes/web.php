@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ConsultantChatController;
+use App\Http\Controllers\TwiSpeechController;
 use App\Http\Controllers\ConsultantRequestController;
 use App\Http\Controllers\ConsultantRequestQueueController;
 use App\Http\Controllers\DispatchController;
@@ -25,6 +26,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('medi/context', MediContextController::class)->name('medi.context');
+Route::post('speech/twi', TwiSpeechController::class)
+    ->middleware('throttle:8,1')->name('speech.twi');
 Route::get('hospital/login', [WorkspaceEntryController::class, 'hospitalLogin'])->name('hospital.login');
 Route::get('platform/login', [WorkspaceEntryController::class, 'platformLogin'])->name('platform.login');
 Route::get('hospitals/{hospital:slug}', [WorkspaceEntryController::class, 'tenant'])->name('hospital.entry');

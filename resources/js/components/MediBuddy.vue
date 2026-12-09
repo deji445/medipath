@@ -3,6 +3,7 @@ import { Form, Link, usePage } from '@inertiajs/vue3';
 import LanguageSwitch from '@/components/LanguageSwitch.vue';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Send, Siren, UserRound, X } from '@lucide/vue';
+import { playTwiSpeech, stopTwiSpeech } from '@/lib/twiSpeech';
 import {
     computed,
     nextTick,
@@ -36,6 +37,7 @@ const minimized = ref(false);
 const showHelp = ref(false);
 const voiceAvailable = ref(false);
 const listening = ref(false);
+const mediSpeaking = ref(false);
 const voiceStatus = ref('');
 const english = computed(() => page.props.localization.current === 'en');
 const statusNames: Record<string, string> = {
@@ -86,14 +88,33 @@ async function refreshContext(loadMessages = false): Promise<void> {
             'Status could not be refreshed. Close and reopen Medi to retry.';
     }
 }
-function speak(text: string): void {
-    if (!english.value || !('speechSynthesis' in window)) return;
+async function speak(text: string): Promise<void> {
+    if (!english.value) {
+        if (mediSpeaking.value) {
+            stopAudio();
+            return;
+        }
+        stopAudio();
+        mediSpeaking.value = true;
+        try {
+            await playTwiSpeech(text, () => {
+                mediSpeaking.value = false;
+            });
+        } catch (cause) {
+            voiceStatus.value = cause instanceof Error ? cause.message : 'Twi speech is unavailable.';
+            mediSpeaking.value = false;
+        }
+        return;
+    }
+    if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-GH';
     window.speechSynthesis.speak(utterance);
 }
 function stopAudio(): void {
+    stopTwiSpeech();
+    mediSpeaking.value = false;
     window.speechSynthesis?.cancel();
 }
 function voice(): void {
@@ -157,7 +178,7 @@ watch(
 onBeforeUnmount(() => {
     if (refreshTimer) clearInterval(refreshTimer);
     recognition?.abort();
-    window.speechSynthesis?.cancel();
+    stopAudio();
 });
 
 const tip = computed(() => {
@@ -376,15 +397,17 @@ async function sendMessage(): Promise<void> {
                     >
                         {{ message.content }}
                         <button
-                            v-if="message.role === 'assistant' && english"
+                            v-if="message.role === 'assistant'"
                             type="button"
                             class="mt-2 block underline underline-offset-4"
                             @click="speak(message.content)"
                         >
-                            Listen
+                            {{ mediSpeaking && !english ? 'Stop' : 'Listen' }}
                         </button>
+                        <span v-if="message.role === 'assistant' && !english" class="mt-1 block text-xs opacity-80">Twi audio uses Abena AI.</span>
                     </div>
                 </div>
+                <p v-if="voiceStatus && !listening" class="mt-2 text-xs text-muted-foreground" role="status">{{ voiceStatus }}</p>
 
                 <Link
                     v-if="emergencyActive"

@@ -36,6 +36,7 @@ import InputError from '@/components/InputError.vue';
 import { Spinner } from '@/components/ui/spinner';
 import { Toaster } from '@/components/ui/sonner';
 import { toast } from 'vue-sonner';
+import { playTwiSpeech, stopTwiSpeech } from '@/lib/twiSpeech';
 import {
     computed,
     nextTick,
@@ -124,7 +125,7 @@ const speechInputSupported = computed(
     () => browserSpeechInputSupported.value && !isTwiLocale.value,
 );
 const speechOutputSupported = computed(
-    () => browserSpeechOutputSupported.value && !isTwiLocale.value,
+    () => isTwiLocale.value || browserSpeechOutputSupported.value,
 );
 const speechInputUnavailableMessage = computed(() =>
     isTwiLocale.value
@@ -133,7 +134,7 @@ const speechInputUnavailableMessage = computed(() =>
 );
 const readAloudUnavailableMessage = computed(() =>
     isTwiLocale.value
-        ? 'Yɛda so resɔ Twi nne no ahwɛ. Fa akenkan di dwuma seesei.'
+        ? 'Yentumi nkenkan Twi no seesei.'
         : 'Read aloud is not available in this browser.',
 );
 const emergencyActive = computed(() =>
@@ -229,9 +230,8 @@ function responseError(data: Record<string, unknown>): string {
 }
 
 function stopSpeech(): void {
-    if (!speechOutputSupported.value) return;
-
-    window.speechSynthesis.cancel();
+    stopTwiSpeech();
+    window.speechSynthesis?.cancel();
     activeUtterance = null;
     speakingMessageIndex.value = null;
 }
@@ -241,10 +241,10 @@ function messageToSpeechText(message: ChatMessage): string {
 
     if (firstAid.length === 0) return message.content;
 
-    return `${message.content} While help is on the way. ${firstAid.join(' ')}`;
+    return `${message.content} ${isTwiLocale.value ? '' : 'While help is on the way.'} ${firstAid.join(' ')}`.trim();
 }
 
-function toggleMessageSpeech(message: ChatMessage, index: number): void {
+async function toggleMessageSpeech(message: ChatMessage, index: number): Promise<void> {
     if (!speechOutputSupported.value) return;
 
     if (speakingMessageIndex.value === index) {
@@ -253,6 +253,19 @@ function toggleMessageSpeech(message: ChatMessage, index: number): void {
     }
 
     stopSpeech();
+
+    if (isTwiLocale.value) {
+        speakingMessageIndex.value = index;
+        try {
+            await playTwiSpeech(messageToSpeechText(message), () => {
+                speakingMessageIndex.value = null;
+            });
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Twi speech is unavailable.');
+            speakingMessageIndex.value = null;
+        }
+        return;
+    }
 
     const utterance = new SpeechSynthesisUtterance(
         messageToSpeechText(message),
@@ -1209,6 +1222,9 @@ onBeforeUnmount(() => {
                                 role="tabpanel"
                                 class="p-3 min-[375px]:p-4 sm:p-7"
                             >
+                                <p v-if="isTwiLocale" class="mb-3 text-xs leading-5 text-(--home-muted)">
+                                    Twi Listen sends the AI reply to Abena AI to make audio. You can keep reading without using it.
+                                </p>
                                 <div
                                     ref="chatHistory"
                                     class="max-h-80 space-y-4 overflow-y-auto rounded-xl bg-(--home-canvas) p-4"
